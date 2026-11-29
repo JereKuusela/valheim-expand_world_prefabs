@@ -149,7 +149,7 @@ internal static class TerrainManager
   {
     if (bytes == null) return false;
     var package = new ZPackage(Utils.Decompress(bytes));
-    return package.ReadInt() == 1 && package.ReadInt() == operations;
+    return (package.ReadInt() is 1 or 2) && package.ReadInt() == operations;
   }
 
   private static TerrainZoneResult ResetInZdo(Vector3 pos, float radius, Vector2s zone, ZDO zdo)
