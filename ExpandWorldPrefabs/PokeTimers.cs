@@ -11,7 +11,7 @@ namespace ExpandWorld.Prefab;
 public static class PokeTimers
 {
   private const int Format = 2;
-  private static readonly int StorageHash = ZdoHelper.Hash("ewp_pending_pokes");
+  internal static readonly int StorageHash = ZdoHelper.Hash("ewp_pending_pokes");
   private sealed class Entry(ZDOID id, double due, string[] args)
   {
     internal readonly ZDOID Id = id;
