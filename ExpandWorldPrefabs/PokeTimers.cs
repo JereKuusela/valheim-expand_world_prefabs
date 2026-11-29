@@ -142,7 +142,7 @@ public static class PokeTimers
         return;
       }
       var count = pkg.ReadInt();
-      if (count < 0 || count > bytes.Length / 20) throw new InvalidOperationException("Invalid poke timer count.");
+      if (count < 0 || count > (pkg.Size() - pkg.GetPos()) / (sizeof(double) + sizeof(int))) throw new InvalidOperationException("Invalid poke timer count.");
       List<Entry> loaded = [];
       for (var i = 0; i < count; i++)
       {
