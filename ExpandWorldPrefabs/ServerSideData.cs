@@ -61,6 +61,10 @@ public static class ServerSideData
     var loadPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterLoad));
     harmony.Patch(loadMethod, postfix: new HarmonyMethod(loadPostfix));
 
+    var resetMethod = AccessTools.Method(typeof(ZDOID), nameof(ZDOID.Reset));
+    var resetPrefix = AccessTools.Method(typeof(ServerSideData), nameof(ClearAll));
+    harmony.Patch(resetMethod, prefix: new HarmonyMethod(resetPrefix));
+
     var prepareMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.PrepareSave));
     var preparePrefix = AccessTools.Method(typeof(ServerSideData), nameof(BeforePrepareSave));
     harmony.Patch(prepareMethod, prefix: new HarmonyMethod(preparePrefix));
@@ -88,6 +92,8 @@ public static class ServerSideData
     IsPatched = false;
     var loadMethod = AccessTools.Method(typeof(ZDO), nameof(ZDO.Load));
     var loadPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterLoad));
+    var resetMethod = AccessTools.Method(typeof(ZDOID), nameof(ZDOID.Reset));
+    var resetPrefix = AccessTools.Method(typeof(ServerSideData), nameof(ClearAll));
     var prepareMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.PrepareSave));
     var preparePrefix = AccessTools.Method(typeof(ServerSideData), nameof(BeforePrepareSave));
     var getSaveDataMethod = AccessTools.Method(typeof(ZDOExtraData), nameof(ZDOExtraData.GetSaveData));
@@ -98,6 +104,7 @@ public static class ServerSideData
     var destroyPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterDestroyed));
 
     harmony.Unpatch(loadMethod, loadPostfix);
+    harmony.Unpatch(resetMethod, resetPrefix);
     harmony.Unpatch(prepareMethod, preparePrefix);
     harmony.Unpatch(getSaveDataMethod, saveDataPostfix);
     harmony.Unpatch(cleanupMethod, cleanupPostfix);

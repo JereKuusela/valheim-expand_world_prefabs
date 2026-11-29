@@ -1,3 +1,6 @@
+- v1.69
+  - Fixes possible save error when loading another world during the same session.
+
 - v1.68
   - Fixed for the new update. Thanks Maxime!
 

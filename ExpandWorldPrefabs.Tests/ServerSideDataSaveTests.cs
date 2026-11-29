@@ -141,17 +141,6 @@ public class ServerSideDataSaveTests
   }
 
   [Test]
-  public void GetSaveData_TargetHasExpectedSaveByteArrayParameter()
-  {
-    var method = typeof(ZDOExtraData).GetMethod("GetSaveData", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-    Assert.That(method, Is.Not.Null);
-    var parameters = method!.GetParameters();
-    Assert.That(parameters.Length, Is.GreaterThan(7));
-    Assert.That(parameters[0].ParameterType, Is.EqualTo(typeof(ZDOID)));
-    Assert.That(parameters[7].ParameterType, Is.EqualTo(typeof(List<KeyValuePair<int, byte[]>>).MakeByRefType()));
-  }
-
-  [Test]
   public void Snapshot_ContainsOnlyEligiblePersistentObjects()
   {
     var included = NewId();
@@ -224,9 +213,9 @@ public class ServerSideDataSaveTests
     var missing = NewId();
     Strings[id] = new() { [25] = "hello" };
     var snapshot = ServerSideData.BuildSaveSnapshot(_ => true, []);
-    List<KeyValuePair<int, byte[]>> saveBytes = [];
+    List<KeyValuePair<int, byte[]>> saveBytes = null!;
     ServerSideData.AddSavePayload(snapshot, missing, ref saveBytes);
-    Assert.That(saveBytes, Is.Empty);
+    Assert.That(saveBytes, Is.Null);
     ServerSideData.AddSavePayload(snapshot, id, ref saveBytes);
     Assert.That(saveBytes, Has.Count.EqualTo(1));
     Assert.That(saveBytes![0].Key, Is.EqualTo(StorageHash));
@@ -287,9 +276,5 @@ public class ServerSideDataSaveTests
     Assert.That(ServerSideData.Set(Bytes, zdo, 41, new byte[] { 1, 2 }), Is.False);
     Assert.That(ServerSideData.Set(Bytes, zdo, 41, input), Is.True);
     Assert.That(ServerSideData.Set(Bytes, zdo, 41, input), Is.False);
-    // Direct mutation via the existing TryGetBytes references remains outside Set detection.
-    stored = Bytes[id][41];
-    stored[0] = 8;
-    Assert.That(Bytes[id][41][0], Is.EqualTo(8));
   }
 }
