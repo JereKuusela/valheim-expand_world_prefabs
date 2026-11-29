@@ -314,11 +314,11 @@ internal static class TerrainOperations
 
         var distance = Vector2.Distance(center, new Vector2(column, row));
         var strength = Mathf.Pow(1f - Mathf.Clamp01(distance / radius), 0.1f);
-        var color = terrain.m_hmap.GetPaintMask(column, row);
+        var index = row * pitch + column;
+        var color = terrain.m_modifiedPaint[index] ? terrain.m_paintMask[index] : terrain.m_hmap.GetPaintMask(column, row);
         var alpha = color.a;
         color = Color.Lerp(color, PaintColor(settings.m_paintType), strength);
         color.a = alpha;
-        var index = row * pitch + column;
         terrain.m_modifiedPaint[index] = true;
         terrain.m_paintMask[index] = color;
       }
