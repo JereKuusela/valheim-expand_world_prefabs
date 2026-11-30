@@ -5,7 +5,7 @@
     <LangVersion>preview</LangVersion>
     <nullable>enable</nullable>
   </PropertyGroup>
-  <Target Name="CopyDLL" AfterTargets="Build">
+  <Target Name="CopyDLL" AfterTargets="Build" Condition="'$(EwpSkipCopyDll)' != 'true'">
     <Copy SourceFiles="$(TargetDir)$(ProjectName).dll" DestinationFolder="$(LibsDir)" />
     <Message Text="Copied to Libs folder." Importance="High" />
   </Target>

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)/ManagedTestHost.runsettings</RunSettingsFilePath>
     <!-- NU1702: referencing the net48 mod project. SYSLIB0050: FormatterServices for uninitialized game objects. -->
     <NoWarn>$(NoWarn);NU1702;SYSLIB0050</NoWarn>
   </PropertyGroup>
@@ -14,6 +15,7 @@
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
     <!-- Required by BepInEx.Paths during NUnit fixture initialization. -->
     <PackageReference Include="MonoMod.Utils" Version="22.1.29.1" />
+    <PackageReference Include="HarmonyX" Version="2.9.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0">
@@ -41,12 +43,31 @@
     <Reference Include="YamlDotNet">
       <HintPath>$(LibsDir)\YamlDotNet.dll</HintPath>
     </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(BepInExDir)\0Harmony.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ExpandWorldPrefabs\ExpandWorldPrefabs.csproj" />
+    <ProjectReference Include="..\tools\TestAssemblyPatcher\TestAssemblyPatcher.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="TestAssemblyPatcher" />
   </ItemGroup>
+  <!-- The net48 project and BepInEx can resolve the game Harmony DLL as a dependency. -->
+  <Target Name="UseManagedHarmony" AfterTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_ManagedHarmony Include="@(RuntimeCopyLocalItems->WithMetadataValue('NuGetPackageId', 'HarmonyX')->WithMetadataValue('Filename', '0Harmony'))" />
+      <_HarmonyReference Include="@(ReferencePath->WithMetadataValue('Filename', '0Harmony'))" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths->WithMetadataValue('Filename', '0Harmony'))" />
+      <ReferenceCopyLocalPaths Include="@(_ManagedHarmony)" />
+    </ItemGroup>
+    <Error Condition="'@(_ManagedHarmony->Count())' != '1' Or '@(_HarmonyReference->'%(FullPath)')' != '@(_ManagedHarmony->'%(FullPath)')'" Text="The test project must resolve the NuGet HarmonyX assembly." />
+  </Target>
+
+  <!-- A previous test build may have hard-linked the game Harmony DLL. -->
+  <Target Name="RemovePreviousTestHarmony" BeforeTargets="_CopyFilesMarkedCopyLocal" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Delete Files="$(TargetDir)0Harmony.dll" />
+  </Target>
+
+  <!-- Run after copy-local; only isolated test output assemblies are patched. -->
+  <Target Name="PrepareValheimTestAssembly" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'@(TestAssemblyPatcher)' == ''" Text="TestAssemblyPatcher output could not be resolved." />
+    <Exec Command="dotnet &quot;@(TestAssemblyPatcher)&quot; &quot;$(TargetDir)assembly_valheim.dll&quot; &quot;$(BepInExDir)/0Harmony.dll&quot; &quot;@(_ManagedHarmony)&quot;" />
+  </Target>
 </Project>
