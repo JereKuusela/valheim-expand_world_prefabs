@@ -28,6 +28,15 @@ public class ZdoEntry : ResolvedDataEntry
   public Dictionary<int, Quaternion>? ServerQuats;
   public Dictionary<int, byte[]>? ServerByteArrays;
 
+  internal bool LoadForInjection(DataEntry data, Functions f, ZDO? source)
+  {
+    // Only explicitly resolved transforms should be written to an existing ZDO.
+    Position = null;
+    Rotation = null;
+    Load(data, f, source);
+    return Position.HasValue || Rotation.HasValue || HasSyncedChanges();
+  }
+
   public void LoadItem(DataEntry data, Functions f)
   {
     if (data.Item == null) return;

@@ -141,13 +141,28 @@ public class Manager
       if (data != null)
       {
         ZdoEntry entry = new(zdo);
-        entry.Load(data, f, zdo);
-        hasSyncedDataChanges = entry.HasSyncedChanges();
+        hasSyncedDataChanges = entry.LoadForInjection(data, f, zdo);
         if (hasSyncedDataChanges)
         {
           if (info.TriggerRules)
             HandleChanged.QueueData(zdo, entry);
+          var position = zdo.m_position;
+          var rotation = zdo.m_rotation;
           entry.Write(zdo);
+          // Direct rotation writes and non-owner movement may not mark the save dirty.
+          if (zdo.Persistent && (!position.Equals(zdo.m_position) || !rotation.Equals(zdo.m_rotation)))
+          {
+            var game = Game.instance;
+            if (game && game.PortalPrefabHash.Contains(zdo.GetPrefab()))
+              ZDOMan.instance.SetDirtyPortals();
+            else
+            {
+              ZDOMan.instance.SetDirtySector(zdo);
+              // If the game is unavailable, the save category cannot be determined.
+              if (!game)
+                ZDOMan.instance.SetDirtyPortals();
+            }
+          }
         }
         else
           entry.WriteServer(zdo);
