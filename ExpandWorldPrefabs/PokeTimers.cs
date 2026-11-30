@@ -11,7 +11,7 @@ namespace ExpandWorld.Prefab;
 public static class PokeTimers
 {
   private const int Format = 2;
-  private static readonly int StorageHash = ZdoHelper.Hash("ewp_pending_pokes");
+  internal static readonly int StorageHash = ZdoHelper.Hash("ewp_pending_pokes");
   private sealed class Entry(ZDOID id, double due, string[] args)
   {
     internal readonly ZDOID Id = id;
@@ -142,7 +142,7 @@ public static class PokeTimers
         return;
       }
       var count = pkg.ReadInt();
-      if (count < 0 || count > bytes.Length / 20) throw new InvalidOperationException("Invalid poke timer count.");
+      if (count < 0 || count > (pkg.Size() - pkg.GetPos()) / (sizeof(double) + sizeof(int))) throw new InvalidOperationException("Invalid poke timer count.");
       List<Entry> loaded = [];
       for (var i = 0; i < count; i++)
       {

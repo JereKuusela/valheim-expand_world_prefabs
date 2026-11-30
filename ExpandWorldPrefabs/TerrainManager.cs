@@ -149,7 +149,7 @@ internal static class TerrainManager
   {
     if (bytes == null) return false;
     var package = new ZPackage(Utils.Decompress(bytes));
-    return package.ReadInt() == 1 && package.ReadInt() == operations;
+    return (package.ReadInt() is 1 or 2) && package.ReadInt() == operations;
   }
 
   private static TerrainZoneResult ResetInZdo(Vector3 pos, float radius, Vector2s zone, ZDO zdo)
@@ -314,11 +314,11 @@ internal static class TerrainOperations
 
         var distance = Vector2.Distance(center, new Vector2(column, row));
         var strength = Mathf.Pow(1f - Mathf.Clamp01(distance / radius), 0.1f);
-        var color = terrain.m_hmap.GetPaintMask(column, row);
+        var index = row * pitch + column;
+        var color = terrain.m_modifiedPaint[index] ? terrain.m_paintMask[index] : terrain.m_hmap.GetPaintMask(column, row);
         var alpha = color.a;
         color = Color.Lerp(color, PaintColor(settings.m_paintType), strength);
         color.a = alpha;
-        var index = row * pitch + column;
         terrain.m_modifiedPaint[index] = true;
         terrain.m_paintMask[index] = color;
       }
