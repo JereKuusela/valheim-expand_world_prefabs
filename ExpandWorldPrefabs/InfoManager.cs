@@ -121,7 +121,7 @@ public class InfoManager
 
     var requiredStates = GetRequiredStates();
     var requiredClientStates = GetRequiredClientStates();
-    var shouldHandleCreated = canPatch && (shouldNpcPlayerList || CreateDatas.Exists || requiredStates.Contains("join") || requiredStates.Contains("respawn"));
+    var shouldHandleCreated = canPatch && (shouldNpcPlayerList || CreateDatas.Exists || RequiresState(requiredStates, "join") || RequiresState(requiredStates, "respawn"));
     var shouldHandleDestroyed = canPatch && (shouldNpcPlayerList || RemoveDatas.Exists);
     var shouldHandleRpc = canPatch && (StateDatas.Exists || SayDatas.Exists);
     var shouldHandleClientRpc = canPatch && ClientStateDatas.Exists;
@@ -131,7 +131,7 @@ public class InfoManager
     var shouldTrackChanges = canPatch && ChangeDatas.Exists;
     var shouldTrackTime = canPatch && TimeDatas.Exists;
     var shouldTrackRealTime = canPatch && RealTimeDatas.Exists;
-    var shouldHandlePeerState = canPatch && (requiredStates.Contains("join") || requiredStates.Contains("respawn") || requiredStates.Contains("leave"));
+    var shouldHandlePeerState = canPatch && (RequiresState(requiredStates, "join") || RequiresState(requiredStates, "respawn") || RequiresState(requiredStates, "leave"));
     var shouldHandleSwapConnections = canPatch && RequiresConnectionSwapTracking();
 
     HandleCreated.Patch(EWP.Harmony, shouldHandleCreated);
@@ -213,6 +213,9 @@ public class InfoManager
     return false;
   }
 
+  internal static bool RequiresState(HashSet<string> requiredStates, string state) =>
+    requiredStates.Contains(state) || requiredStates.Any(pattern => pattern.Length > 0 && Helper.CheckWild(pattern, state));
+
   private static HashSet<string> GetRequiredStates()
   {
     var states = new HashSet<string>();
@@ -223,8 +226,7 @@ public class InfoManager
     {
       foreach (var info in infos)
       {
-        if (info.Args.Length > 0)
-          states.Add(info.Args[0]);
+        states.Add(info.Args.Length == 0 ? "*" : info.Args[0]);
       }
     }
 
@@ -232,8 +234,7 @@ public class InfoManager
     {
       foreach (var info in infos)
       {
-        if (info.Args.Length > 0)
-          states.Add(info.Args[0]);
+        states.Add(info.Args.Length == 0 ? "*" : info.Args[0]);
       }
     }
 
@@ -241,8 +242,7 @@ public class InfoManager
     {
       foreach (var info in infos)
       {
-        if (info.Args.Length > 0)
-          states.Add(info.Args[0]);
+        states.Add(info.Args.Length == 0 ? "*" : info.Args[0]);
       }
     }
 
@@ -257,8 +257,7 @@ public class InfoManager
     {
       foreach (var info in infos)
       {
-        if (info.Args.Length > 0)
-          states.Add(info.Args[0]);
+        states.Add(info.Args.Length == 0 ? "*" : info.Args[0]);
       }
     }
 
@@ -266,8 +265,7 @@ public class InfoManager
     {
       foreach (var info in infos)
       {
-        if (info.Args.Length > 0)
-          states.Add(info.Args[0]);
+        states.Add(info.Args.Length == 0 ? "*" : info.Args[0]);
       }
     }
 
@@ -275,8 +273,7 @@ public class InfoManager
     {
       foreach (var info in infos)
       {
-        if (info.Args.Length > 0)
-          states.Add(info.Args[0]);
+        states.Add(info.Args.Length == 0 ? "*" : info.Args[0]);
       }
     }
 

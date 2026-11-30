@@ -52,7 +52,8 @@ public class HandleRPC
     {
       foreach (var state in states)
       {
-        if (requiredStates.Contains(state))
+        // Say is a separate action type, not a state event.
+        if (state == "say" ? requiredStates.Contains(state) : InfoManager.RequiresState(requiredStates, state))
           Handlers[hash] = handler;
       }
     }
