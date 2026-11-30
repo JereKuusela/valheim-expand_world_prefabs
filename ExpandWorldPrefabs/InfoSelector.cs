@@ -178,7 +178,7 @@ public class InfoSelector
         var key = new Vector2s(i, j);
         if (!ZoneSystem.instance.m_locationInstances.TryGetValue(key, out var loc)) continue;
         if (!d.BannedLocations.Contains(loc.m_location.m_prefabName)) continue;
-        var dist = d.LocationDistance == 0 ? loc.m_location.m_exteriorRadius : d.LocationDistance;
+        var dist = d.BannedLocationDistance == 0 ? loc.m_location.m_exteriorRadius : d.BannedLocationDistance;
         if (Utils.DistanceXZ(loc.m_position, pos) <= dist) return false;
       }
     }
