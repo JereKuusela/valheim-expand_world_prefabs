@@ -161,7 +161,8 @@ internal static class TerrainManager
     var change = false;
     var from = new ZPackage(Utils.Decompress(byteArray));
     var to = new ZPackage();
-    to.Write(from.ReadInt());
+    var version = from.ReadInt();
+    to.Write(2);
     to.Write(from.ReadInt() + 1);
     from.ReadVector3();
     to.Write(center);
@@ -220,6 +221,8 @@ internal static class TerrainManager
         from.ReadSingle();
       }
     }
+    // Snow increment timestamp.
+    to.Write(version > 1 ? from.ReadDouble() : 0.0);
     if (!change)
       return new(true, "nothing-in-radius");
     TerrainSync.Commit(zdo, Utils.Compress(to.GetArray()));

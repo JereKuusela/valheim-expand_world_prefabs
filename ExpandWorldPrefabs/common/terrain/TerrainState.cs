@@ -34,6 +34,8 @@ internal sealed partial class TerrainState
   private readonly Color[] PaintMask;
   // Anything after the known data is kept as is, so newer game versions don't lose data.
   private byte[] TrailingData = [];
+  // Version 1 has no snow timer. Saving always writes version 2.
+  private double SnowTimerIncrement;
 
   internal int Operations;
   internal Vector3 LastOperationPoint;
@@ -81,7 +83,7 @@ internal sealed partial class TerrainState
 
     var package = new ZPackage(Utils.Decompress(compressed));
     var version = package.ReadInt();
-    if (version != 1) throw new InvalidDataException("Unsupported terrain compiler payload version " + version + ".");
+    if (version > 2) throw new InvalidDataException("Unsupported terrain compiler payload version " + version + ".");
     state.Operations = package.ReadInt();
     state.LastOperationPoint = package.ReadVector3();
     state.LastOperationRadius = package.ReadSingle();
@@ -131,6 +133,7 @@ internal sealed partial class TerrainState
         }
       }
     }
+    if (version > 1) state.SnowTimerIncrement = package.ReadDouble();
     var remaining = package.Size() - package.GetPos();
     if (remaining < 0) throw new InvalidDataException("Terrain compiler data ended at an invalid position.");
     if (remaining > 0) state.TrailingData = package.ReadByteArray(remaining);
@@ -141,7 +144,7 @@ internal sealed partial class TerrainState
   internal byte[] Save()
   {
     var package = new ZPackage();
-    package.Write(1);
+    package.Write(2);
     package.Write(Operations);
     package.Write(LastOperationPoint);
     package.Write(LastOperationRadius);
@@ -163,6 +166,7 @@ internal sealed partial class TerrainState
       package.Write(PaintMask[index].b);
       package.Write(PaintMask[index].a);
     }
+    package.Write(SnowTimerIncrement);
     foreach (var value in TrailingData)
       package.Write(value);
     return package.GetArray();

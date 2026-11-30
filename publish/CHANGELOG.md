@@ -1,5 +1,10 @@
 - v1.69
   - Fixes possible save error when loading another world during the same session.
+  - Fixes terrain actions resetting snow timer.
+  - Fixes terrain actions not working (because of the snow timer). Thanks JPValheim!
+  - Fixes terrain actions applying paint incorrectly for already painted terrain. Thanks JPValheim!
+  - Fixes delayed pokes affecting swapped objects. Thanks JPValheim!
+  - Fixes delayed pokes sometimes not being restored correctly after reloading the world. Thanks JPValheim!
 
 - v1.68
   - Fixed for the new update. Thanks Maxime!
