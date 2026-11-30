@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Common;
+using Data;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 
@@ -18,7 +19,7 @@ public sealed class RuleLogData(object? value)
   {
     var result = new List<RuleLogSource>();
     var budget = new RuleLogBudget();
-    void Add(object? message, RuleLogFiles? destinations)
+    void Add(object? message, RuleLogFiles? destinations, ConditionClause? condition = null)
     {
       if (message == null)
       { warning("Log messages must be strings; invalid item skipped."); return; }
@@ -27,7 +28,7 @@ public sealed class RuleLogData(object? value)
         if (lines.Count == 0) warning("Empty log message list; logging item skipped.");
         foreach (var line in lines)
         {
-          if (line is string text) Add(text, destinations);
+          if (line is string text) Add(text, destinations, condition);
           else warning("Nested log messages must be strings; invalid item skipped.");
         }
         return;
@@ -35,7 +36,7 @@ public sealed class RuleLogData(object? value)
       if (message is not string template)
       { warning("Log messages must be strings; invalid item skipped."); return; }
       var names = (destinations ?? files ?? RuleLogFiles.Default).Names(warning);
-      if (names.Length > 0) result.Add(new RuleLogSource(template, names, budget));
+      if (names.Length > 0) result.Add(new RuleLogSource(template, names, budget, condition));
     }
     if (Value is IList entries)
     {
@@ -43,10 +44,18 @@ public sealed class RuleLogData(object? value)
       foreach (var entry in entries)
       {
         if (entry is not IDictionary mapping) { Add(entry, files); continue; }
-        var invalid = mapping.Keys.Cast<object>().Any(key => key is not string name || (name != "log" && name != "logFile"));
+        var invalid = mapping.Keys.Cast<object>().Any(key => key is not ("log" or "logFile" or "condition"));
         if (invalid || !mapping.Contains("log"))
-        { warning("Log entries require log and may contain logFile only; invalid item skipped."); continue; }
-        Add(mapping["log"], mapping.Contains("logFile") ? new RuleLogFiles(mapping["logFile"]) : files);
+        { warning("Log entries require log and may contain logFile and condition; invalid item skipped."); continue; }
+        ConditionClause? condition = null;
+        if (mapping.Contains("condition"))
+        {
+          if (mapping["condition"] is not string expression)
+          { warning("Log condition must be a string; invalid item skipped."); continue; }
+          if (!Conditions.TryParse(expression, out condition, out var error))
+          { warning($"Invalid log condition '{expression}': {error}"); continue; }
+        }
+        Add(mapping["log"], mapping.Contains("logFile") ? new RuleLogFiles(mapping["logFile"]) : files, condition);
       }
     }
     else Add(Value, files);

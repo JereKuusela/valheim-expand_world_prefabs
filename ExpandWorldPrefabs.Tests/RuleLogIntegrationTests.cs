@@ -301,7 +301,7 @@ public class RuleLogIntegrationTests
   }
 
   [Test]
-  public void RuleLogGlueResolvesFanoutOnceAndLeavesOldRootLogUntouched()
+  public void RuleLogGlueGatesEntriesAndResolvesFanoutOnce()
   {
     var directory = TemporaryDirectory();
     var writerField = typeof(RuleLog).GetField("Writer", Static)!;
@@ -311,7 +311,9 @@ public class RuleLogIntegrationTests
     var previousConfig = typeof(Config).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
       .Where(field => field.Name.StartsWith("Config")).ToDictionary(field => field, field => field.GetValue(null));
     const string key = "rule_log_fanout_test";
+    const string conditionKey = "rule_log_condition_test";
     var calls = 0;
+    var conditionCalls = 0;
     try
     {
       File.WriteAllText(Path.Combine(directory, "ewp_log.txt"), "old root log", new UTF8Encoding(false));
@@ -323,11 +325,35 @@ public class RuleLogIntegrationTests
       Assert.That(Config.RuleLogMaximumFileBytes, Is.EqualTo(256L * 1024 * 1024));
       Assert.That(Config.RuleLogSegments, Is.EqualTo(4));
       Api.RegisterFunctionHandler(key, () => { calls++; return "é; intact, λ\nsecond line"; });
-      RuleLog.Write([new RuleLogSource("<" + key + ">", ["ewp_log", "named", "named"])], Uninitialized<Functions>());
+      Api.RegisterFunctionHandler(conditionKey, () => ++conditionCalls == 1 ? "1" : "0");
+      var yaml = $$"""
+        - prefab: Player
+          type: state, join
+          logFile: ewp_log, named, named
+          log:
+          - condition: "<{{conditionKey}}> = 1"
+            log:
+            - "<{{key}}>"
+            - grouped
+          - condition: false
+            log: "<{{key}}>"
+          - condition: "1 ="
+            log: malformed
+          - unconditional
+        """;
+      Assert.That(Yaml.ParseMixed("logging-fixture.yaml", yaml, out var parsed, out var error), Is.True, error);
+      var rule = parsed.ScriptEntries.Single();
+      var warnings = new List<string>();
+      var sources = rule.log!.Normalize(rule.logFile, warnings.Add);
+      var functions = Uninitialized<Functions>();
+      RuleLog.Write(sources, functions);
+      RuleLog.Write(sources, functions);
       RuleLog.Close();
+      Assert.That(warnings, Has.Count.EqualTo(1));
+      Assert.That(conditionCalls, Is.EqualTo(2));
       Assert.That(calls, Is.EqualTo(1));
       Assert.That(File.ReadAllText(Path.Combine(directory, "logs/ewp_log.txt")),
-        Is.EqualTo("é; intact, λ\nsecond line" + Environment.NewLine));
+        Is.EqualTo(string.Join(Environment.NewLine, "é; intact, λ\nsecond line", "grouped", "unconditional", "unconditional", "")));
       Assert.That(File.ReadAllBytes(Path.Combine(directory, "logs/named.txt")),
         Is.EqualTo(File.ReadAllBytes(Path.Combine(directory, "logs/ewp_log.txt"))));
       Assert.That(File.ReadAllText(Path.Combine(directory, "ewp_log.txt")), Is.EqualTo("old root log"));
@@ -339,6 +365,7 @@ public class RuleLogIntegrationTests
       foreach (var pair in previousConfig) pair.Key.SetValue(null, pair.Value);
       loggerField.SetValue(null, previousLogger);
       Api.UnregisterFunctionHandler(key);
+      Api.UnregisterFunctionHandler(conditionKey);
       Directory.Delete(directory, true);
     }
   }

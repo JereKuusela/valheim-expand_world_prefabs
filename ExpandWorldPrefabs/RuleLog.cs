@@ -40,7 +40,18 @@ internal static class RuleLog
 
   public static void Write(RuleLogSource[] sources, Functions functions)
   {
-    foreach (var source in sources) Writer?.TryWrite(source, functions, Format);
+    if (Writer is not { } writer) return;
+    ConditionClause? previous = null;
+    var allowed = true;
+    foreach (var source in sources)
+    {
+      if (source.Condition != previous)
+      {
+        previous = source.Condition;
+        allowed = previous?.Evaluate(functions) ?? true;
+      }
+      if (allowed) writer.TryWrite(source, functions, Format);
+    }
   }
   public static void SetEnabled(bool enabled) => Writer?.SetEnabled(enabled);
   public static void Close() => Writer?.Stop(1000);

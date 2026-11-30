@@ -281,7 +281,7 @@ See object filtering [examples](examples_object_filtering.md).
   - Functions are supported.
   - Using `say` command requires either Discord Control mod or Server Devcommands mod (with Server chat enabled).
 - commands: List of console commands to run.
-- log: Text appended as a new record in `BepInEx/config/expand_world/logs/ewp_log.txt`, or a list of strings / structured `log` and optional `logFile` items for separate records.
+- log: Text appended as a new record in `BepInEx/config/expand_world/logs/ewp_log.txt`, or a list of strings / structured items with `log`, optional `logFile` and optional `condition`.
   - Functions and object substitutions are supported.
   - Logging is server-authoritative and occurs after rule selection and chance checks, before other configured actions.
   - Logging records that the rule reached its action phase; it does not prove that later actions succeeded.

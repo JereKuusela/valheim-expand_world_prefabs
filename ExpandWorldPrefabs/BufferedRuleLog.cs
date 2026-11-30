@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using Data;
 
 namespace ExpandWorld.Prefab;
 
@@ -16,12 +17,13 @@ internal sealed class RuleLogBudget
   internal bool Started;
 }
 
-internal sealed class RuleLogSource(string template, string[]? files = null, RuleLogBudget? budget = null)
+internal sealed class RuleLogSource(string template, string[]? files = null, RuleLogBudget? budget = null, ConditionClause? condition = null)
 {
   internal readonly string Template = template;
   internal readonly bool NeedsFormatting = template.IndexOf('<') >= 0;
   internal readonly string[] Files = files?.Distinct().ToArray() ?? [RuleLogFiles.DefaultName];
   internal readonly RuleLogBudget Budget = budget ?? new();
+  internal readonly ConditionClause? Condition = condition;
   internal volatile bool Disabled;
 }
 

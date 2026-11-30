@@ -35,12 +35,14 @@ Use a list for several messages. Entries can set their own `logFile`, otherwise 
   log:
   - "<pname> joined the server."
   - logFile: heatmap
+    condition: "<day> > 1"
     log: "<realtime> • <pname> • joined • <pos>"
 ```
 
 Notes:
 
 - Each list item is a separate entry. A multiline string is one entry.
+- A structured entry's optional `condition` must be true to write its messages.
 - Names are 1–64 ASCII letters, numbers, `_` or `-`, lowercased. EWP adds `.txt`. Paths and reserved Windows names are rejected.
 - Invalid values give a warning and skip that log item; the rest of the rule still runs.
 - At most 32 distinct file names are tracked until restart.
