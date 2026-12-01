@@ -67,13 +67,13 @@ public class DataLoading
       Log.Info($"Loaded {ValueGroups.Count} value groups.");
 
     ValueGroups.Resolve();
+    PrefabHelper.ClearCache();
     foreach (var file in files)
     {
       if (!FileEntries.TryGetValue(file, out var entries)) continue;
       foreach (var d in entries)
         LoadEntry(d, prev);
     }
-    PrefabHelper.ClearCache();
     Log.Info($"Loaded {Data.Count} data entries.");
   }
 
