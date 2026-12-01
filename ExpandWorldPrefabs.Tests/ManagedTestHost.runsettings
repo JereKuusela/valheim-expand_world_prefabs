@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <!-- MonoMod 22.1.29.1's DynamicMethod generator expects private fields renamed in .NET 8. -->
+      <MONOMOD_DMD_TYPE>cecil</MONOMOD_DMD_TYPE>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>
