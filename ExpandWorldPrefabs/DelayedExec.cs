@@ -21,7 +21,7 @@ public class DelayedExec(double due, Exec exec, Functions f)
   private static void Add(Exec exec, Functions f)
   {
     var chance = exec.Chance?.Get(f) ?? 1f;
-    if (chance < 1f && Random.value > chance)
+    if (chance < 1f && (Random.value > chance || chance <= 0f))
       return;
 
     var delay = exec.Delay?.Get(f) ?? 0f;

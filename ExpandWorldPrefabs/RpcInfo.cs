@@ -86,7 +86,7 @@ public abstract class RpcInfo
   public void Invoke(ZDO zdo, Functions f)
   {
     var chance = Chance?.Get(f) ?? 1f;
-    if (chance < 1f && UnityEngine.Random.value > chance)
+    if (chance < 1f && (UnityEngine.Random.value > chance || chance <= 0f))
       return;
 
     var delay = Delay?.Get(f) ?? 0f;
@@ -134,7 +134,7 @@ public abstract class RpcInfo
   public void InvokeGlobal(Functions f)
   {
     var chance = Chance?.Get(f) ?? 1f;
-    if (chance < 1f && UnityEngine.Random.value > chance)
+    if (chance < 1f && (UnityEngine.Random.value > chance || chance <= 0f))
       return;
 
     var delay = Delay?.Get(f) ?? 0f;

@@ -159,7 +159,7 @@ public class Helper
     List<float> delays = [];
     for (var i = 0; i < amount + 1; i++)
     {
-      if (chance < 1f && UnityEngine.Random.value > chance)
+      if (chance < 1f && (UnityEngine.Random.value > chance || chance <= 0f))
         continue;
       delays.Add(delay + interval * i);
     }

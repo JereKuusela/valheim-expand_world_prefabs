@@ -28,7 +28,7 @@ public class DelayedSpawn(double due, ZdoEntry zdoEntry, bool triggerRules, floa
       return;
 
     var chance = spawn.Chance?.Get(f) ?? 1f;
-    if (chance < 1f && Random.value > chance)
+    if (chance < 1f && (Random.value > chance || chance <= 0f))
       return;
 
     var delay = spawn.Delay?.Get(f) ?? 0f;
