@@ -43,6 +43,31 @@ public class ConditionsTests
     Assert.That(Evaluate("Player != enemy"), Is.True);
   }
 
+  [TestCase("9007199254740992 = 9007199254740993", false)]
+  [TestCase("9007199254740992 != 9007199254740993", true)]
+  [TestCase("9007199254740992 < 9007199254740993", true)]
+  [TestCase("9007199254740992 >= 9007199254740993", false)]
+  [TestCase("-9007199254740992 > -9007199254740993", true)]
+  [TestCase("-9007199254740992 <= -9007199254740993", false)]
+  [TestCase("9223372036854775807 = 9223372036854775806", false)]
+  [TestCase("-9223372036854775808 < -9223372036854775807", true)]
+  [TestCase("9223372036854775807 >= 9223372036854775807", true)]
+  [TestCase("-9223372036854775808 <= -9223372036854775808", true)]
+  [TestCase("5 = +05", true)]
+  public void Evaluate_IntegerComparisonsAreExact(string condition, bool expected)
+  {
+    Assert.That(Evaluate(condition), Is.EqualTo(expected));
+  }
+
+  [TestCase("1 = 1.00000005", true)]
+  [TestCase("1 = 1.0000002", false)]
+  [TestCase("1.00000005 <= 1.0", true)]
+  [TestCase("9007199254740992 = 9007199254740993.0", true)]
+  public void Evaluate_FloatingPointComparisonsPreserveTolerance(string condition, bool expected)
+  {
+    Assert.That(Evaluate(condition), Is.EqualTo(expected));
+  }
+
   [Test]
   public void Evaluate_WildcardWorksInEqualityAndIn()
   {

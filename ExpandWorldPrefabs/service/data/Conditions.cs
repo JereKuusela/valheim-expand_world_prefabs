@@ -504,6 +504,20 @@ public static class Conditions
       var contains = ContainsValue(rightTrimmed, leftTrimmed);
       return operatorType == TokenType.In ? contains : !contains;
     }
+    if (Parse.TryLong(leftTrimmed, out var leftInteger) && Parse.TryLong(rightTrimmed, out var rightInteger))
+    {
+      return operatorType switch
+      {
+        TokenType.Equal => leftInteger == rightInteger,
+        TokenType.NotEqual => leftInteger != rightInteger,
+        TokenType.Greater => leftInteger > rightInteger,
+        TokenType.Less => leftInteger < rightInteger,
+        TokenType.GreaterOrEqual => leftInteger >= rightInteger,
+        TokenType.LessOrEqual => leftInteger <= rightInteger,
+        _ => false,
+      };
+    }
+
     var leftNumber = double.TryParse(leftTrimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var leftValue);
     var rightNumber = double.TryParse(rightTrimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var rightValue);
 
