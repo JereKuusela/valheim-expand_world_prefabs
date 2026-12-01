@@ -20,6 +20,17 @@ internal sealed partial class TerrainState
   }
   private static float levelLimit = 8f;
   private const float SmoothLimit = 1f;
+  internal const int CurrentVersion = 2;
+
+  internal static bool IsSupportedVersion(int version) => version <= CurrentVersion;
+
+  // Payload is compressed. Checks the version and that the operation counter matches.
+  internal static bool HasSavedOperation(byte[]? bytes, int operations)
+  {
+    if (bytes == null) return false;
+    var package = new ZPackage(Utils.Decompress(bytes));
+    return IsSupportedVersion(package.ReadInt()) && package.ReadInt() == operations;
+  }
 
   private readonly IReadOnlyList<float> BaseHeights;
   private readonly IReadOnlyList<float> ReferenceHeights;
@@ -83,7 +94,7 @@ internal sealed partial class TerrainState
 
     var package = new ZPackage(Utils.Decompress(compressed));
     var version = package.ReadInt();
-    if (version > 2) throw new InvalidDataException("Unsupported terrain compiler payload version " + version + ".");
+    if (!IsSupportedVersion(version)) throw new InvalidDataException("Unsupported terrain compiler payload version " + version + ".");
     state.Operations = package.ReadInt();
     state.LastOperationPoint = package.ReadVector3();
     state.LastOperationRadius = package.ReadSingle();
@@ -144,7 +155,7 @@ internal sealed partial class TerrainState
   internal byte[] Save()
   {
     var package = new ZPackage();
-    package.Write(2);
+    package.Write(CurrentVersion);
     package.Write(Operations);
     package.Write(LastOperationPoint);
     package.Write(LastOperationRadius);

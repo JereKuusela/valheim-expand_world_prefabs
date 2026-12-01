@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.IO;
 using Data;
 using UnityEngine;
 
@@ -43,7 +41,7 @@ internal static class SerializedTerrain
     var bytes = state.Save();
     TerrainSync.Commit(compiler, Utils.Compress(bytes));
     var storedAfter = compiler.GetByteArray(ZDOVars.s_TCData);
-    if (!HasSavedOperation(storedAfter, state.Operations))
+    if (!TerrainState.HasSavedOperation(storedAfter, state.Operations))
       throw new InvalidOperationException("Serialized terrain write returned without a matching stored operation receipt.");
     reason = "serialized-saved:" + referenceReason;
     return true;
@@ -64,7 +62,7 @@ internal static class SerializedTerrain
     state.LastOperationPoint = pos;
     state.LastOperationRadius = radius;
     TerrainSync.Commit(compiler, Utils.Compress(state.Save()));
-    if (!HasSavedOperation(compiler.GetByteArray(ZDOVars.s_TCData), state.Operations))
+    if (!TerrainState.HasSavedOperation(compiler.GetByteArray(ZDOVars.s_TCData), state.Operations))
       throw new InvalidOperationException("Serialized terrain write returned without a matching stored operation receipt.");
     reason = "snapshot-saved:" + referenceReason;
     return true;
@@ -108,12 +106,5 @@ internal static class SerializedTerrain
     state = TerrainState.Load(storedBefore, build.m_baseHeights,
       build.m_baseMask, reference.Heights, reference.Mask, center, Width, Scale);
     return true;
-  }
-
-  private static bool HasSavedOperation(byte[]? bytes, int operations)
-  {
-    if (bytes == null) return false;
-    var package = new ZPackage(Utils.Decompress(bytes));
-    return (package.ReadInt() is 1 or 2) && package.ReadInt() == operations;
   }
 }

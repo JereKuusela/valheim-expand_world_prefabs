@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Data;
 using UnityEngine;
 
 namespace ExpandWorld.Prefab;
@@ -125,7 +126,7 @@ internal static class TerrainManager
       var storedAfter = compiler.GetByteArray(ZDOVars.s_TCData);
       var paintOnly = settings.m_paintCleared && !settings.m_level && !settings.m_raise && !settings.m_smooth;
       var unchangedPaint = paintOnly && storedAfter != null && ReferenceEquals(storedBefore, storedAfter) && readyTerrain.m_lastHash == readyTerrain.ComputePaintMaskHash();
-      if (!unchangedPaint && !HasSavedOperation(storedAfter, readyTerrain.m_operations))
+      if (!unchangedPaint && !TerrainState.HasSavedOperation(storedAfter, readyTerrain.m_operations))
         throw new InvalidOperationException("Terrain returned without a matching stored operation receipt.");
       TerrainSync.PublishNativeSave(compiler);
       return new(true, unchangedPaint ? "native-noop-republished" : "native-saved");
@@ -145,13 +146,6 @@ internal static class TerrainManager
     bool initialized, bool heightmapPresent, bool viewValid) =>
     !instancePresent || !componentPresent || !initialized || !heightmapPresent || !viewValid;
 
-  private static bool HasSavedOperation(byte[]? bytes, int operations)
-  {
-    if (bytes == null) return false;
-    var package = new ZPackage(Utils.Decompress(bytes));
-    return (package.ReadInt() is 1 or 2) && package.ReadInt() == operations;
-  }
-
   private static TerrainZoneResult ResetInZdo(Vector3 pos, float radius, Vector2s zone, ZDO zdo)
   {
     var byteArray = zdo.GetByteArray(ZDOVars.s_TCData);
@@ -162,7 +156,7 @@ internal static class TerrainManager
     var from = new ZPackage(Utils.Decompress(byteArray));
     var to = new ZPackage();
     var version = from.ReadInt();
-    to.Write(2);
+    to.Write(TerrainState.CurrentVersion);
     to.Write(from.ReadInt() + 1);
     from.ReadVector3();
     to.Write(center);
