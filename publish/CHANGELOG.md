@@ -1,3 +1,11 @@
+- v1.70
+  - Adds condition support for logging. Thanks JPValheim!
+  - Fixes conditions evaluating long integer values incorrectly. Thanks Maxime!
+  - Fixes saving data files not always refreshing value groups correctly. Thanks Maxime!
+  - Fixes poke limit being applied before connected check. Thanks Maxime!
+  - Fixes terrain actions. Thanks Maxime!
+  - Fixes banned locations using wrong distance value. Thanks Maxime!
+
 - v1.69
   - Fixes possible save error when loading another world during the same session.
   - Fixes terrain actions resetting snow timer.
