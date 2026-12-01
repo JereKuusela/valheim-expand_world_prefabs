@@ -1,0 +1,219 @@
+# In-game regression fixture. Use a disposable world only.
+- type: key, ewpctxresult*
+  log: "<par0>|<par1>"
+  logFile: ewp_context_regression
+
+- type: globalkey, ewpctxrule
+  weight: 1
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultglobala_<pokecount>|<pokecount_1=-1>|<pokecount_piece_workbench=-1>|<pokecount_wood_stack=-1>|<ticks>>
+  poke:
+    - prefab: piece_workbench
+      maxDistance: 100
+      pars: ewpctxobject
+
+- type: globalkey, ewpctxrule
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultglobalb_<pokecount>|<pokecount_1=-1>|<pokecount_piece_workbench=-1>|<pokecount_wood_stack=-1>|<ticks>>
+  poke:
+    - prefab: wood_stack
+      maxDistance: 100
+      pars: ewpctxnoop
+
+- type: globalkey, ewpctxrule
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultglobalnone_<pokecount>|<pokecount_1=-1>|<ticks>>
+
+- type: globalkey, ewpctxrule
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultglobalempty_<pokecount>|<pokecount_1=-1>|<ticks>>
+  poke:
+    - prefab: wood_stack
+      maxDistance: 0.01
+      pars: ewpctxunexpected
+
+- prefab: piece_workbench
+  type: poke, ewpctxobject
+  condition: <objectcount> = 0 and <pokecount_1=-1> = -1
+  objects:
+    - prefab: wood_stack
+      maxDistance: 100
+      weight: 3
+    - prefab: wood_stack
+      maxDistance: 100
+      weight: 2
+  log: "objectApre|<objectcount>|<pokecount>|<pokecount_1=-1>|<ticks>"
+  logFile: ewp_context_regression
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultobjecta_<objectcount>|<objectcount_1=-1>|<objectcount_2=-1>|<objectcount_wood_stack=-1>|<objectcount_stone_pile=-1>|<objectcount_*=-1>|<pokecount>|<pokecount_1=-1>|<pokecount_wood_stack=-1>|<pokecount_stone_pile=-1>|<ticks>>
+  poke:
+    - prefab: wood_stack
+      maxDistance: 100
+      weight: 1
+      repeat: 1
+      delay: 0.5
+      repeatInterval: 0.5
+      pars: ewpctxrepeat,<pokecount>,<pokecount_1=-1>
+  cancel: <save_ewpctxresultcancel_<eq_<pokecount_1=-1>_2>>
+
+- prefab: piece_workbench
+  type: poke, ewpctxobject
+  objects:
+    - prefab: stone_pile
+      maxDistance: 100
+  log: "objectBpre|<objectcount>|<pokecount>|<pokecount_1=-1>|<ticks>"
+  logFile: ewp_context_regression
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultobjectb_<objectcount>|<objectcount_1=-1>|<objectcount_2=-1>|<objectcount_wood_stack=-1>|<objectcount_stone_pile=-1>|<objectcount_*=-1>|<pokecount>|<pokecount_1=-1>|<pokecount_2=-1>|<pokecount_wood_stack=-1>|<pokecount_stone_pile=-1>|<pokecount_*=-1>|<ticks>>
+  poke:
+    - prefab: stone_pile
+      maxDistance: 100
+      pars: ewpctxnested
+    - prefab: wood_stack
+      maxDistance: 100
+      pars: ewpctxnoop
+
+- prefab: piece_workbench
+  type: poke, ewpctxobject
+  log: "objectNonePre|<objectcount>|<pokecount>|<pokecount_1=-1>|<ticks>"
+  logFile: ewp_context_regression
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultobjectnone_<objectcount>|<objectcount_1=-1>|<objectcount_wood_stack=-1>|<objectcount_*=-1>|<pokecount>|<pokecount_1=-1>|<ticks>>
+
+- prefab: piece_workbench
+  type: poke, ewpctxobject
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultobjectempty_<pokecount>|<pokecount_1=-1>|<ticks>>
+  poke:
+    - prefab: wood_stack
+      maxDistance: 0.01
+      pars: ewpctxunexpected
+
+- prefab: piece_workbench
+  type: poke, ewpctxobject
+  chance: <pokecount_1=-1>
+  log: BAD chance
+  logFile: ewp_context_regression
+
+- prefab: piece_workbench
+  type: poke, ewpctxobject
+  fallback: true
+  log: BAD fallback
+  logFile: ewp_context_regression
+
+- prefab: wood_stack
+  type: poke, ewpctxrepeat
+  log: "repeat|<par1>|<par2>"
+  logFile: ewp_context_regression
+
+- prefab: stone_pile
+  type: poke, ewpctxnested
+  log: "nested|<pokecount>|<pokecount_1=-1>"
+  logFile: ewp_context_regression
+
+- prefab: piece_workbench, wood_stack, stone_pile
+  type: poke, ewpctxunexpected
+  log: BAD unexpected target
+  logFile: ewp_context_regression
+
+- type: globalkey, ewpctxlazy
+  poke:
+    - prefab: piece_workbench
+      maxDistance: 100
+      pars: ewpctxlazy
+
+- prefab: piece_workbench
+  type: poke, ewpctxlazy
+  objects:
+    - prefab: wood_stack
+      maxDistance: 100
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultlazya_<objectcount>|<objectcount_1=-1>|<ticks>>
+
+- prefab: piece_workbench
+  type: poke, ewpctxlazy
+  log: "lazyNone|<objectcount>|<objectcount_1=-1>|<ticks>"
+  logFile: ewp_context_regression
+  exec:
+    - delay: 2
+      function: <save_ewpctxresultlazynone_<objectcount>|<objectcount_1=-1>|<ticks>>
+
+- prefab: piece_workbench
+  type: poke, ewpctxlazy
+  condition: '0'
+  log: BAD condition
+  logFile: ewp_context_regression
+
+- type: globalkey, ewpctxfallback
+  poke:
+    - prefab: piece_workbench
+      maxDistance: 100
+      pars: ewpctxfallback
+
+- prefab: piece_workbench
+  type: poke, ewpctxfallback
+  condition: '0'
+  log: BAD condition
+  logFile: ewp_context_regression
+
+- prefab: piece_workbench
+  type: poke, ewpctxfallback
+  fallback: true
+  log: "fallback|<objectcount>|<pokecount>|<pokecount_1=-1>"
+  logFile: ewp_context_regression
+  poke:
+    - self: true
+      pars: ewpctxself,<pokecount_1=-1>,<pokecount_piece_workbench=-1>
+    - prefab: wood_stack
+      maxDistance: 100
+      pars: ewpctxdirect,<zdo>
+    - target: <zdo>
+      pars: ewpctxunexpected
+    - self: true
+      target: <zdo>
+      pars: ewpctxselfdedup,<pokecount_4=-1>,<pokecount_3=-1>
+
+- prefab: piece_workbench
+  type: poke, ewpctxself
+  log: "self|<par1>|<par2>"
+  logFile: ewp_context_regression
+  poke:
+    - self: true
+      pars: ewpctxskip
+
+- prefab: piece_workbench
+  type: poke, ewpctxskip
+  chance: -1
+  log: BAD chance-only
+  logFile: ewp_context_regression
+
+- prefab: piece_workbench
+  type: poke, ewpctxskip
+  fallback: true
+  log: BAD fallback-after-chance
+  logFile: ewp_context_regression
+
+- prefab: wood_stack
+  type: poke, ewpctxdirect
+  poke:
+    - target: <par1>
+      pars: ewpctxtarget,<pokecount_1=-1>,<pokecount_piece_workbench=-1>
+
+- prefab: piece_workbench
+  type: poke, ewpctxtarget
+  log: "target|<par1>|<par2>"
+  logFile: ewp_context_regression
+
+- prefab: piece_workbench
+  type: poke, ewpctxselfdedup
+  log: "selfdedup|<par1>|<par2>"
+  logFile: ewp_context_regression

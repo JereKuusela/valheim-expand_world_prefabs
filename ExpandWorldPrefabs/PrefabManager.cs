@@ -17,11 +17,12 @@ public class Manager
     if (info == null && infos == null)
       info = InfoSelector.SelectGlobalFallback(type, args, f, pos, remove);
 
+    var multiple = infos != null && (info != null || infos.Length > 1);
     if (info != null)
-      HandleGlobal(info, f, pos, remove);
+      HandleGlobal(info, multiple ? f.CopyForRule() : f, pos, remove);
     if (infos != null)
       foreach (var i in infos)
-        HandleGlobal(i, f, pos, remove);
+        HandleGlobal(i, multiple ? f.CopyForRule() : f, pos, remove);
   }
   private static void HandleGlobal(Rule info, Functions f, Vector3 pos, bool remove)
   {
@@ -68,12 +69,13 @@ public class Manager
       info = InfoSelector.SelectFallback(type, zdo, args, f);
     if (info == null && infos == null) return false;
 
+    var multiple = infos != null && (info != null || infos.Length > 1);
     bool ret = false;
     if (info != null)
-      ret |= Handle(info, f, zdo);
+      ret |= Handle(info, multiple ? f.CopyWithSharedInventory() : f, zdo);
     if (infos != null)
       foreach (var i in infos)
-        ret |= Handle(i, f, zdo);
+        ret |= Handle(i, multiple ? f.CopyWithSharedInventory() : f, zdo);
     return ret;
   }
 

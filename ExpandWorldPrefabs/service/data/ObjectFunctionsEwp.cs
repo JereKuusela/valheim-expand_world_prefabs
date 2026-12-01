@@ -29,7 +29,7 @@ public partial class ObjectFunctions
       "pname" => PeerManager.GetPName(zdo),
       "pchar" => PeerManager.GetPChar(zdo),
       "pvisible" => PeerManager.GetPVisible(zdo),
-      "objectcount" => GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture),
+      "objectcount" => objects == null ? "0" : GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture),
       _ => null,
     };
 
