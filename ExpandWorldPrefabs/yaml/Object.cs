@@ -102,11 +102,13 @@ public class Object
     var dy = Mathf.Abs(CachedPosition.y - zdo.GetPosition().y);
     if (MinHeight != null && dy < MinHeight) return false;
     if (MaxHeight != null && dy > MaxHeight) return false;
-    if (Condition != null && !Condition.Evaluate(f)) return false;
+    if (!MatchesCondition(f)) return false;
 
     if (filters == null) return true;
     return filters.Match(f, zdo);
   }
+
+  internal bool MatchesCondition(Functions f) => Condition == null || Condition.Evaluate(f);
 
   public bool AllowSelf(Functions f) => IncludeSelfValue?.GetBool(f) == true;
 }
