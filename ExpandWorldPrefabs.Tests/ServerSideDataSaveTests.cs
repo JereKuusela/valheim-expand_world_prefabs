@@ -9,8 +9,8 @@ using UnityEngine;
 
 namespace ExpandWorldPrefabs.Tests;
 
-// Managed storage/serializer tests; the real PrepareSave snapshot and dirty-chunk
-// selection still require a Valheim dedicated-server test.
+// Managed snapshot/serializer tests; native chunk selection and save/replay
+// still require a Valheim dedicated-server test.
 [NonParallelizable]
 public class ServerSideDataSaveTests
 {
@@ -56,6 +56,26 @@ public class ServerSideDataSaveTests
 
   private static byte[]? Serialize(ZDOID id) => (byte[]?)SerializeMethod.Invoke(null, [id]);
 
+  private static Dictionary<ZDOID, byte[]> Snapshot(ZDOID id) =>
+    ServerSideData.BuildSaveSnapshot([Tuple.Create(default(ZoneSystem.ChunkIndex), new List<ZDO> { Zdo(id) })], out _);
+
+  private static ZDOMan ManagerWithSnapshot(List<Tuple<ZoneSystem.ChunkIndex, List<ZDO>>> chunks)
+  {
+    var manager = (ZDOMan)FormatterServices.GetUninitializedObject(typeof(ZDOMan));
+    var field = typeof(ZDOMan).GetField("m_saveData", InstanceFields)!;
+    var saveData = Activator.CreateInstance(field.FieldType, nonPublic: true)!;
+    field.FieldType.GetField("m_objectsByChunk", InstanceFields)!.SetValue(saveData, chunks);
+    field.SetValue(manager, saveData);
+    return manager;
+  }
+
+  private static byte[]? SavedPayload(ZDOID id)
+  {
+    List<KeyValuePair<int, byte[]>> saveBytes = [];
+    ServerSideData.AfterGetSaveData(id, ref saveBytes);
+    return saveBytes.Count == 0 ? null : saveBytes[0].Value;
+  }
+
   private static BinarySearchDictionary<int, byte[]> Bucket(ZDOID id)
   {
     ZDOHelper.Init(Extra, id);
@@ -65,6 +85,7 @@ public class ServerSideDataSaveTests
   [TearDown]
   public void TearDown()
   {
+    ServerSideData.ClearSaveSnapshot();
     foreach (var id in ids)
     {
       Strings.Remove(id);
@@ -141,19 +162,34 @@ public class ServerSideDataSaveTests
   }
 
   [Test]
-  public void Snapshot_ContainsOnlyEligiblePersistentObjects()
+  public void Snapshot_ContainsOnlySelectedObjectsIncludingNonPersistentPortals()
   {
-    var included = NewId();
+    var normal = NewId();
+    var portal = NewId();
     var ignored = NewId();
-    Ints[included] = new() { [21] = 7 };
-    Ints[ignored] = new() { [22] = 8 };
+    var empty = NewId();
+    Ints[normal] = new() { [21] = 7 };
+    Ints[portal] = new() { [21] = 8 };
+    Ints[ignored] = new() { [21] = 9 };
+    var normalZdo = Zdo(normal);
+    normalZdo.Persistent = true;
+    var portalZdo = Zdo(portal);
+    Assert.That(portalZdo.Persistent, Is.False);
+    List<Tuple<ZoneSystem.ChunkIndex, List<ZDO>>> chunks = [
+      Tuple.Create(new ZoneSystem.ChunkIndex(2, 0), new List<ZDO> { normalZdo, Zdo(empty) }),
+      Tuple.Create(ZoneSystem.ChunkPortal, new List<ZDO> { portalZdo })
+    ];
 
-    HashSet<ZDOID> skipped = [];
-    var snapshot = ServerSideData.BuildSaveSnapshot(id => id == included, skipped);
-    Assert.That(snapshot.Keys, Is.EquivalentTo(new[] { included }));
-    Assert.That(skipped, Does.Contain(ignored).And.Not.Contain(included));
-    Assert.That(snapshot[included], Is.EqualTo(Serialize(included)));
-    Assert.That(Extra.ContainsKey(included), Is.False);
+    var snapshot = ServerSideData.BuildSaveSnapshot(chunks, out var skipped);
+    Assert.That(snapshot.Keys, Is.EquivalentTo(new[] { normal, portal }));
+    Assert.That(skipped, Does.Contain(ignored).And.Not.Contain(normal).And.Not.Contain(portal));
+
+    ServerSideData.AfterPrepareSave(ManagerWithSnapshot(chunks));
+    Assert.That(SavedPayload(normal), Is.EqualTo(Serialize(normal)));
+    Assert.That(SavedPayload(portal), Is.EqualTo(Serialize(portal)));
+    Assert.That(SavedPayload(empty), Is.Null);
+    Assert.That(Extra.ContainsKey(normal), Is.False);
+    Assert.That(Extra.ContainsKey(portal), Is.False);
     Assert.That(Extra.ContainsKey(ignored), Is.False);
   }
 
@@ -162,7 +198,7 @@ public class ServerSideDataSaveTests
   {
     var id = NewId();
     Ints[id] = new() { [21] = 7 };
-    var snapshot = ServerSideData.BuildSaveSnapshot(_ => true, []);
+    var snapshot = Snapshot(id);
     List<KeyValuePair<int, byte[]>>? saveBytes = [new(5, [12])];
     ServerSideData.AddSavePayload(snapshot, id, ref saveBytes);
 
@@ -180,7 +216,7 @@ public class ServerSideDataSaveTests
     var original = new byte[] { 7, 8, 9 };
     Bucket(id)[StorageHash] = original;
     Ints[id] = new() { [24] = 101 };
-    var snapshot = ServerSideData.BuildSaveSnapshot(_ => true, []);
+    var snapshot = Snapshot(id);
     List<KeyValuePair<int, byte[]>>? saveBytes = [new(StorageHash, original), new(9, [5])];
 
     ServerSideData.AddSavePayload(snapshot, id, ref saveBytes);
@@ -192,18 +228,46 @@ public class ServerSideDataSaveTests
   }
 
   [Test]
-  public void PreparedPayload_IsUnaffectedByLaterServerOnlyChanges()
+  public void PreparedPayload_IsFrozenUntilCleanupAndRebuiltForTheNextSave()
   {
     var id = NewId();
     Ints[id] = new() { [21] = 101 };
-    var before = ServerSideData.BuildSaveSnapshot(_ => true, []);
+    Bytes[id] = new() { [22] = [1, 2] };
+    var manager = ManagerWithSnapshot([Tuple.Create(default(ZoneSystem.ChunkIndex), new List<ZDO> { Zdo(id) })]);
+
+    ServerSideData.AfterPrepareSave(manager);
+    var before = Serialize(id);
     Ints[id][21] = 202;
-    var after = ServerSideData.BuildSaveSnapshot(_ => true, []);
-    Assert.That(before[id], Is.Not.EqualTo(after[id]));
-    Assert.That(before[id], Is.Not.EqualTo(Serialize(id)));
-    List<KeyValuePair<int, byte[]>>? saveBytes = [];
-    ServerSideData.AddSavePayload(before, id, ref saveBytes);
-    Assert.That(saveBytes![0].Value, Is.SameAs(before[id]));
+    Bytes[id][22][0] = 9;
+    Assert.That(SavedPayload(id), Is.EqualTo(before));
+    Assert.That(SavedPayload(id), Is.Not.EqualTo(Serialize(id)));
+
+    ServerSideData.ClearSaveSnapshot();
+    Assert.That(SavedPayload(id), Is.Null);
+    ServerSideData.AfterPrepareSave(manager);
+    Assert.That(SavedPayload(id), Is.EqualTo(Serialize(id)));
+
+    Ints.Remove(id);
+    Bytes.Remove(id);
+    Assert.That(SavedPayload(id), Is.Not.Null);
+    ServerSideData.ClearSaveSnapshot();
+    ServerSideData.AfterPrepareSave(manager);
+    Assert.That(SavedPayload(id), Is.Null);
+  }
+
+  [Test]
+  public void FailedSavePreparation_ClearsPayloadWhenNoWorkerStarted()
+  {
+    var id = NewId();
+    Ints[id] = new() { [21] = 7 };
+    ServerSideData.AfterPrepareSave(ManagerWithSnapshot(
+      [Tuple.Create(default(ZoneSystem.ChunkIndex), new List<ZDO> { Zdo(id) })]));
+    var net = (ZNet)FormatterServices.GetUninitializedObject(typeof(ZNet));
+
+    ServerSideData.AfterSaveWorld(net, null);
+    Assert.That(SavedPayload(id), Is.Not.Null);
+    ServerSideData.AfterSaveWorld(net, new InvalidOperationException());
+    Assert.That(SavedPayload(id), Is.Null);
   }
 
   [Test]
@@ -212,7 +276,7 @@ public class ServerSideDataSaveTests
     var id = NewId();
     var missing = NewId();
     Strings[id] = new() { [25] = "hello" };
-    var snapshot = ServerSideData.BuildSaveSnapshot(_ => true, []);
+    var snapshot = Snapshot(id);
     List<KeyValuePair<int, byte[]>> saveBytes = null!;
     ServerSideData.AddSavePayload(snapshot, missing, ref saveBytes);
     Assert.That(saveBytes, Is.Null);
