@@ -387,38 +387,45 @@ public static class ServerSideData
   }
   public static void RemoveString(ZDO zdo, int key)
   {
-    RemoveFromStore(Strings, zdo, key);
-    ZDOExtraData.s_strings.Remove(zdo.m_uid, key);
+    var removed = RemoveFromStore(Strings, zdo, key);
+    if (zdo.RemoveString(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveFloat(ZDO zdo, int key)
   {
-    RemoveFromStore(Floats, zdo, key);
-    zdo.RemoveFloat(key);
+    var removed = RemoveFromStore(Floats, zdo, key);
+    if (zdo.RemoveFloat(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveInt(ZDO zdo, int key)
   {
-    RemoveFromStore(Ints, zdo, key);
-    zdo.RemoveInt(key);
+    var removed = RemoveFromStore(Ints, zdo, key);
+    if (zdo.RemoveInt(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveLong(ZDO zdo, int key)
   {
-    RemoveFromStore(Longs, zdo, key);
-    zdo.RemoveLong(key);
+    var removed = RemoveFromStore(Longs, zdo, key);
+    if (zdo.RemoveLong(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveVec(ZDO zdo, int key)
   {
-    RemoveFromStore(Vecs, zdo, key);
-    zdo.RemoveVec3(key);
+    var removed = RemoveFromStore(Vecs, zdo, key);
+    if (zdo.RemoveVec3(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveQuaternion(ZDO zdo, int key)
   {
-    RemoveFromStore(Quats, zdo, key);
-    zdo.RemoveQuaternion(key);
+    var removed = RemoveFromStore(Quats, zdo, key);
+    if (zdo.RemoveQuaternion(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveBytes(ZDO zdo, int key)
   {
-    RemoveFromStore(Bytes, zdo, key);
-    ZDOExtraData.s_byteArrays.Remove(zdo.m_uid, key);
+    var removed = RemoveFromStore(Bytes, zdo, key);
+    if (zdo.RemoveByteArray(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void CleanSyncedData(ZDO zdo)
   {
@@ -465,7 +472,7 @@ public static class ServerSideData
     }
 
     data[key] = value is byte[] bytes ? (T)(object)(byte[])bytes.Clone() : value;
-    MarkSaveChunkDirty(zdo);
+    SaveRegistration.Mark(zdo);
     return true;
   }
 
@@ -475,12 +482,6 @@ public static class ServerSideData
     for (var i = 0; i < left.Length; ++i)
       if (left[i] != right[i]) return false;
     return true;
-  }
-
-  private static void MarkSaveChunkDirty(ZDO zdo)
-  {
-    if (zdo.Persistent && ZDOMan.instance != null && ZNet.instance != null && ZNet.instance.IsServer())
-      ZDOMan.instance.SetDirtySector(zdo);
   }
 
   private static void Remove(ZDOID id)
@@ -512,7 +513,7 @@ public static class ServerSideData
       return false;
     if (data.Count == 0)
       store.Remove(id);
-    MarkSaveChunkDirty(zdo);
+    SaveRegistration.Mark(zdo);
     return true;
   }
 
