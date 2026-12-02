@@ -48,9 +48,9 @@ public static partial class ZdoHelper
   }
   public static bool? TryGetBool(ZDO zdo, int value)
   {
-    if (ServerSideData.ShouldUse(value) && ServerSideData.TryGetInt(zdo.m_uid, value, out var serverValue)) return serverValue > 0;
-    if (ItemDataHelper.TryGetInt(zdo, value, out var packedValue)) return packedValue > 0;
-    return ZDOExtraData.s_ints.TryGetValue(zdo.m_uid, out var data) && data.TryGetValue(value, out var b) ? b > 0 : TryGetBoolField(zdo.m_prefab, value);
+    if (ServerSideData.ShouldUse(value) && ServerSideData.TryGetInt(zdo.m_uid, value, out var serverValue)) return serverValue != 0;
+    if (ItemDataHelper.TryGetInt(zdo, value, out var packedValue)) return packedValue != 0;
+    return ZDOExtraData.s_ints.TryGetValue(zdo.m_uid, out var data) && data.TryGetValue(value, out var b) ? b != 0 : TryGetBoolField(zdo.m_prefab, value);
   }
   public static Vector3? TryGetVec(ZDO zdo, int value)
   {

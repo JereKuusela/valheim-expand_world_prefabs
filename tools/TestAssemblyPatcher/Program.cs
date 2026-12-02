@@ -16,6 +16,7 @@ ManagedTestAssemblies.PrepareRandom(Path.Combine(directory, "UnityEngine.CoreMod
 // Cecil resolves external constant types when writing the Valheim metadata.
 using var resolver = new DefaultAssemblyResolver();
 resolver.AddSearchDirectory(directory);
+PreparePrefabLookup(directory, resolver);
 using var assembly = ReadAssembly(path, resolver);
 var (cctor, field, prepared) = CheckInitializer(assembly);
 if (prepared)
@@ -116,4 +117,77 @@ static (Code OpCode, string? Member)[] DelegateInstructions(MethodDefinition met
 static void Require(bool condition, string message)
 {
   if (!condition) throw new InvalidOperationException(message);
+}
+
+// Replace only the test copy's prefab lookup for the fixture's controlled value.
+static void PreparePrefabLookup(string directory, IAssemblyResolver resolver)
+{
+  var path = new[] { "ExpandWorldPrefabs.dll", "ExpandWorldData.dll" }
+    .Select(name => Path.Combine(directory, name)).Single(File.Exists);
+  using var assembly = ReadAssembly(path, resolver);
+  Require(assembly.Name.Name == Path.GetFileNameWithoutExtension(path) &&
+    (assembly.MainModule.Attributes & ModuleAttributes.StrongNameSigned) == 0,
+    "Expected an unsigned mod assembly in the test output.");
+  var (method, existing) = CheckPrefabLookup(assembly);
+  if (existing != null)
+  {
+    Console.WriteLine("Test-only prefab lookup already prepared.");
+    return;
+  }
+  var module = assembly.MainModule;
+  var field = new FieldDefinition("__b3PrefabField", FieldAttributes.Private | FieldAttributes.Static, module.TypeSystem.Object);
+  method.DeclaringType.Fields.Add(field);
+  var equals = new MethodReference("op_Equality", module.TypeSystem.Boolean, module.TypeSystem.String) { HasThis = false };
+  equals.Parameters.Add(new ParameterDefinition(module.TypeSystem.String));
+  equals.Parameters.Add(new ParameterDefinition(module.TypeSystem.String));
+  var il = method.Body.GetILProcessor();
+  var original = method.Body.Instructions[0];
+  foreach (var instruction in new[] {
+    il.Create(OpCodes.Ldarg_1),
+    il.Create(OpCodes.Ldstr, "MonsterAI.m_aggravatable"),
+    il.Create(OpCodes.Call, equals),
+    il.Create(OpCodes.Brfalse, original),
+    il.Create(OpCodes.Ldsfld, field),
+    il.Create(OpCodes.Brfalse, original),
+    il.Create(OpCodes.Ldsfld, field),
+    il.Create(OpCodes.Ret),
+  }) il.InsertBefore(original, instruction);
+
+  var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+  try
+  {
+    assembly.Write(temporary, new WriterParameters { Timestamp = 0, DeterministicMvid = true });
+    using (var result = ReadAssembly(temporary, resolver))
+      Require(CheckPrefabLookup(result).Field != null, "The test-only prefab lookup failed verification.");
+    // Replace the test directory entry, never a possibly hard-linked build output.
+    File.Move(temporary, path, true);
+  }
+  finally
+  {
+    if (File.Exists(temporary)) File.Delete(temporary);
+  }
+  Console.WriteLine("Prepared test-only prefab lookup in " + path);
+}
+
+static (MethodDefinition Method, FieldDefinition? Field) CheckPrefabLookup(AssemblyDefinition assembly)
+{
+  var helper = assembly.MainModule.GetType("Data.ZdoHelper");
+  var method = helper.Methods.Single(m => m.Name == "GetField");
+  Require(method.IsPrivate && method.IsStatic && method.HasBody && method.Body.Instructions.Count > 8 &&
+    !method.Body.HasExceptionHandlers && method.ReturnType.MetadataType == MetadataType.Object &&
+    method.Parameters.Count == 2 && method.Parameters[0].ParameterType.MetadataType == MetadataType.Int32 &&
+    method.Parameters[1].ParameterType.MetadataType == MetadataType.String, "Unexpected prefab lookup method.");
+  var field = helper.Fields.SingleOrDefault(f => f.Name == "__b3PrefabField");
+  if (field == null) return (method, null);
+  var il = method.Body.Instructions;
+  Require(field.IsPrivate && field.IsStatic && field.FieldType.MetadataType == MetadataType.Object &&
+    il[0].OpCode == OpCodes.Ldarg_1 && il[1].OpCode == OpCodes.Ldstr && Equals(il[1].Operand, "MonsterAI.m_aggravatable") &&
+    il[2].OpCode == OpCodes.Call && il[2].Operand is MethodReference equals &&
+    equals.FullName == "System.Boolean System.String::op_Equality(System.String,System.String)" &&
+    il[3].OpCode == OpCodes.Brfalse && il[3].Operand == il[8] &&
+    il[4].OpCode == OpCodes.Ldsfld && il[4].Operand == field &&
+    il[5].OpCode == OpCodes.Brfalse && il[5].Operand == il[8] &&
+    il[6].OpCode == OpCodes.Ldsfld && il[6].Operand == field && il[7].OpCode == OpCodes.Ret,
+    "Unexpected prepared prefab lookup.");
+  return (method, field);
 }
