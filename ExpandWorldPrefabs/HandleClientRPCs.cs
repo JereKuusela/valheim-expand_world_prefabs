@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Data;
 using HarmonyLib;
+using UnityEngine;
 
 namespace ExpandWorld.Prefab;
 
@@ -47,9 +48,15 @@ public class HandleClientRPCs
     {
       foreach (var state in states)
       {
-        if (requiredStates.Contains(state))
+        if (InfoManager.RequiresState(requiredStates, state))
           Handlers[hash] = handler;
       }
+    }
+
+    if (InfoManager.RequiresState(requiredStates, "hit"))
+    {
+      var damage = Handlers.ContainsKey(RPCDamageHash);
+      Handlers[RPCDamageHash] = (zdo, data) => DamageOrHit(zdo, data, damage);
     }
   }
 
@@ -63,6 +70,14 @@ public class HandleClientRPCs
       cancel = handler(zdo, data);
 
     return !cancel;
+  }
+
+  private static GameObject? GetRpcTarget(ZDO zdo)
+  {
+    var scene = ZNetScene.instance;
+    if (!scene) return null;
+    var view = scene.FindInstance(zdo);
+    return view ? view.gameObject : scene.GetPrefab(zdo.GetPrefab());
   }
 
   static readonly int AlertHash = ZdoHelper.Hash("Alert");
@@ -151,12 +166,28 @@ public class HandleClientRPCs
     return Manager.Handle(ActionType.ClientState, ["hit", index.ToString()], zdo);
   }
 
-  static readonly int MineRock5DamageHash = ZdoHelper.Hash("RPC_Damage");
+  // MineRock5 registers the same RPC name with an extra hit area index.
+  private static bool DamageOrHit(ZDO zdo, ZRoutedRpc.RoutedRPCData data, bool damage)
+  {
+    var target = GetRpcTarget(zdo);
+    if (target && target.TryGetComponent(out MineRock5 _))
+      return MineRock5Damage(zdo, data);
+    return damage && RPCDamage(zdo, data);
+  }
+
   static readonly ParameterInfo[] MineRock5DamagePars = AccessTools.Method(typeof(MineRock5), nameof(MineRock5.RPC_Damage)).GetParameters();
   private static bool MineRock5Damage(ZDO zdo, ZRoutedRpc.RoutedRPCData data)
   {
-    var pars = ZNetView.Deserialize(data.m_senderPeerID, MineRock5DamagePars, data.m_parameters);
-    data.m_parameters.SetPos(0);
+    var position = data.m_parameters.GetPos();
+    object[] pars;
+    try
+    {
+      pars = ZNetView.Deserialize(data.m_senderPeerID, MineRock5DamagePars, data.m_parameters);
+    }
+    finally
+    {
+      data.m_parameters.SetPos(position);
+    }
     if (pars.Length < 3) return false;
     var index = (int)pars[2];
     return Manager.Handle(ActionType.ClientState, ["hit", index.ToString()], zdo);
@@ -266,16 +297,35 @@ public class HandleClientRPCs
     return Manager.Handle(ActionType.ClientState, ["adrenaline", Helper.Format2(amount)], zdo);
   }
 
-  // Shared by CookingStation and Fermenter (same RPC name/hash).
+  // CookingStation sends an item name, while Fermenter sends its prefab hash.
   static readonly int RPCAddItemHash = ZdoHelper.Hash("RPC_AddItem");
   static readonly ParameterInfo[] RPCAddItemPars = AccessTools.Method(typeof(CookingStation), nameof(CookingStation.RPC_AddItem)).GetParameters();
+  static readonly ParameterInfo[] FermenterAddItemPars = AccessTools.Method(typeof(Fermenter), nameof(Fermenter.RPC_AddItem)).GetParameters();
   private static bool RPCAddItem(ZDO zdo, ZRoutedRpc.RoutedRPCData data)
   {
-    var pars = ZNetView.Deserialize(data.m_senderPeerID, RPCAddItemPars, data.m_parameters);
-    data.m_parameters.SetPos(0);
+    var target = GetRpcTarget(zdo);
+    if (!target) return false;
+    var fermenter = target.TryGetComponent(out Fermenter _);
+    var cooking = target.TryGetComponent(out CookingStation _);
+    if (fermenter == cooking) return false;
+
+    var position = data.m_parameters.GetPos();
+    object[] pars;
+    try
+    {
+      pars = ZNetView.Deserialize(data.m_senderPeerID, fermenter ? FermenterAddItemPars : RPCAddItemPars, data.m_parameters);
+    }
+    finally
+    {
+      data.m_parameters.SetPos(position);
+    }
     if (pars.Length < 2) return false;
-    var item = (string)pars[1];
-    return Manager.Handle(ActionType.ClientState, ["item", item], zdo);
+    if (!fermenter)
+      return Manager.Handle(ActionType.ClientState, ["item", (string)pars[1]], zdo);
+
+    if (!ObjectDB.instance) return false;
+    var item = ObjectDB.instance.GetItemPrefab((int)pars[1]);
+    return item && Manager.Handle(ActionType.ClientState, ["item", item.name], zdo);
   }
 
   static readonly int RPCRemoveDoneItemHash = ZdoHelper.Hash("RPC_RemoveDoneItem");
@@ -457,7 +507,6 @@ public class HandleClientRPCs
     (UseDoorHash, UseDoor, ["door"]),
     (RPCToggleOnHash, RPCToggleOn, ["toggle"]),
     (MineRockHitHash, MineRockHit, ["hit"]),
-    (MineRock5DamageHash, MineRock5Damage, ["hit"]),
     (RPCSleepHash, RPCSleep, ["sleep"]),
     (OnTargetedHash, OnTargeted, ["targeted"]),
     (UseStaminaHash, UseStamina, ["stamina"]),
