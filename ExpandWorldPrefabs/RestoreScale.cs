@@ -82,9 +82,11 @@ public class RestoreScale
     }
     else
     {
-      SetScaleBackup(__instance);
+      if (SetScaleBackup(__instance))
+        SaveRegistration.Mark(__instance, onlyPortals: true);
       return;
     }
+    SaveRegistration.Mark(__instance);
     ReassignOwnerAfterScaleRestore(__instance);
   }
 
