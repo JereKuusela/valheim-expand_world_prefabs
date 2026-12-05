@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Data;
 using Service;
@@ -141,13 +142,16 @@ public class Manager
       if (data != null)
       {
         ZdoEntry entry = new(zdo);
-        entry.Load(data, f, zdo);
-        hasSyncedDataChanges = entry.HasSyncedChanges();
+        hasSyncedDataChanges = entry.LoadForInjection(data, f, zdo);
         if (hasSyncedDataChanges)
         {
           if (info.TriggerRules)
             HandleChanged.QueueData(zdo, entry);
+          var position = zdo.m_position;
+          var rotation = zdo.m_rotation;
           entry.Write(zdo);
+          var game = Game.instance;
+          RegisterTransformChange(ZDOMan.instance, zdo, position, rotation, game ? game.PortalPrefabHash : null);
         }
         else
           entry.WriteServer(zdo);
@@ -176,6 +180,22 @@ public class Manager
 
     return cancel;
   }
+  internal static void RegisterTransformChange(ZDOMan man, ZDO zdo, Vector3 position, Vector3 rotation, List<int>? portalHashes)
+  {
+    // Direct rotation writes and non-owner movement may not mark the save dirty.
+    if (position.Equals(zdo.m_position) && rotation.Equals(zdo.m_rotation)) return;
+    if (portalHashes?.Contains(zdo.GetPrefab()) == true)
+      man.SetDirtyPortals();
+    else
+    {
+      if (zdo.Persistent)
+        man.SetDirtySector(zdo);
+      // Without the prefab list, a nonpersistent portal cannot be ruled out either.
+      if (portalHashes == null)
+        man.SetDirtyPortals();
+    }
+  }
+
   public static bool CheckCancel(ActionType type, string[] args, ZDO zdo)
   {
     if (!ZNet.instance.IsServer()) return false;
