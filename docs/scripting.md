@@ -423,7 +423,7 @@ Poking allows to trigger actions on other objects (or even on the original objec
     - This can be used to skip specific objects when a wildcard or component is used in the `prefab` field.
   - self: When set to true, the object itself can be poked.
     - If prefab is set, then other filters must apply as usual.
-    - If prefab is not set, then the object itself is always poked.
+    - If prefab is not set, the object itself is poked without a prefab search. The condition still applies.
   - target: Specific ZDO object. This can't be used with prefab.
   - connected: When set to true, includes objects that are connected to the original object.
     - For other way, use `target: <connected>`.
@@ -455,7 +455,7 @@ Poking allows to trigger actions on other objects (or even on the original objec
     - Global triggers don't have any object, so the distance is from the world center (0,0,0).
   - minHeight: Minimum height difference from the poker.
   - maxHeight: Maximum height difference from the poker.
-  - condition: Optional condition expression. Must evaluate to true for the object.
+  - condition: Optional condition expression. Also applies to direct pokes using `target`, `self` or `connected`.
   - position: Absolute position in x,z,y to override the original object position.
   - offset: Position offset in x,z,y from the original object position and rotation.
   - Data filters like `filter`, `filters`, `bannedFilter` and `bannedFilters` can be used to filter the affected objects.
