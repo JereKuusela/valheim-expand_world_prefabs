@@ -17,6 +17,8 @@ ManagedTestAssemblies.PrepareRandom(Path.Combine(directory, "UnityEngine.CoreMod
 using var resolver = new DefaultAssemblyResolver();
 resolver.AddSearchDirectory(directory);
 PreparePrefabLookup(directory, resolver);
+if (File.Exists(Path.Combine(directory, "ExpandWorldPrefabs.dll")))
+  CandidateContextTestAssembly.Prepare(path, directory, resolver);
 using var assembly = ReadAssembly(path, resolver);
 var (cctor, field, prepared) = CheckInitializer(assembly);
 if (prepared)

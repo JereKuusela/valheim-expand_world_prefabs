@@ -12,8 +12,11 @@ namespace Data;
 // Functions are technically just a key-value mapping.
 // Proper class allows properly adding caching and other features.
 // While also ensuring that all code is in one place.
-public partial class Functions(string prefab, string[] args, Vector3 pos)
+public partial class Functions(string prefab, string[] args, Vector3 pos, Functions? ruleContext)
 {
+  public Functions(string prefab, string[] args, Vector3 pos) : this(prefab, args, pos, null) { }
+
+  protected readonly Functions? RuleContext = ruleContext;
   protected const char Separator = '_';
   public static Func<string, string?> ExecuteCode = key => null!;
   public static Func<string, string, string?> ExecuteCodeWithValue = (key, value) => null!;
@@ -38,7 +41,7 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
     return result ?? "";
   }
 
-  private readonly double time = ZNet.instance.GetTimeSeconds();
+  private readonly double time = ruleContext?.time ?? ZNet.instance.GetTimeSeconds();
 
   public int Amount = 0;
   private Dictionary<int, List<ZDOID>>? pokeTargets;
@@ -187,7 +190,7 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
       "y" => Formatting.Format(pos.y),
       "z" => Formatting.Format(pos.z),
       "snap" => Formatting.Format(WorldGenerator.instance.GetHeight(pos.x, pos.z)),
-      "pokecount" => args.Length < 2 ? Amount.ToString() : null,
+      "pokecount" => args.Length < 2 ? GetPokeAmount().ToString() : null,
       "time" => Formatting.Format(time),
       "realtime" => DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
       _ => null,
@@ -292,7 +295,10 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
      _ => null,
    };
 
+  private int GetPokeAmount() => RuleContext?.GetPokeAmount() ?? Amount;
+
   private string GetPokeCount(string value, string defaultValue) =>
+    RuleContext != null ? RuleContext.GetPokeCount(value, defaultValue) :
     pokeTargets == null ? defaultValue : GetPokeCount(GetPokeCounts(), value, defaultValue);
 
   private static string GetPokeCount(Dictionary<int, Dictionary<string, int>> slots, string value, string defaultValue) =>
