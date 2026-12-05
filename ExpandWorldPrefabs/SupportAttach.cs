@@ -112,7 +112,7 @@ public class SupportAttach
   }
   public static void Connect(ZDO zdo, ZDOID target)
   {
-    zdo.SetConnection(InvalidType, target);
+    SaveRegistration.SetConnection(zdo, InvalidType, target);
   }
   public static void Attach(ZDO zdo, ZDOID target)
   {
@@ -121,12 +121,13 @@ public class SupportAttach
       Unattach(zdo);
       return;
     }
-    zdo.SetConnection(ZDOExtraData.ConnectionType.SyncTransform, target);
+    SaveRegistration.SetConnection(zdo, ZDOExtraData.ConnectionType.SyncTransform, target);
     if (!CanSync(zdo))
     {
       zdo.Set(HasFields, 1);
       zdo.Set(HasFieldsZSyncTransform, 1);
       zdo.Set(ZSyncTransformCharacterParentSync, 1);
+      SaveRegistration.Mark(zdo, onlyPortals: true);
     }
 
     zdo.SetOwnerInternal(HackOwner);
@@ -142,7 +143,7 @@ public class SupportAttach
     if (zdo.GetConnectionZDOID(ZDOExtraData.ConnectionType.SyncTransform).IsNone())
       return;
     SyncAttachedWorldTransform(zdo);
-    zdo.SetConnection(InvalidType, ZDOID.None);
+    SaveRegistration.SetConnection(zdo, InvalidType, ZDOID.None);
     ServerSideData.RemoveInt(zdo, EWPAttachedHash);
     zdo.DataRevision += 100;
     if (!PersistPlayers.IsNpc(zdo) && zdo.GetOwner() == HackOwner)
@@ -158,9 +159,13 @@ public class SupportAttach
       return false;
 
     var oldSector = zdo.GetSectorIndex();
+    var rotation = worldRot.eulerAngles;
+    var changed = !zdo.m_position.Equals(worldPos) || !zdo.m_rotation.Equals(rotation);
     zdo.m_position = worldPos;
     zdo.SetSector(ZoneSystem.GetSectorIndex(worldPos), oldSector);
-    zdo.m_rotation = worldRot.eulerAngles;
+    zdo.m_rotation = rotation;
+    if (changed)
+      SaveRegistration.Mark(zdo);
     return true;
   }
 

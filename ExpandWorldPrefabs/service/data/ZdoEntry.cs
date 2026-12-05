@@ -111,6 +111,10 @@ public class ZdoEntry : ResolvedDataEntry
       zdo.Persistent = view.m_persistent;
     zdo.Distant = view.m_distant;
     zdo.Type = view.m_type;
+    // CreateNewZDO adds the object to its sector before Persistent is set.
+    // Portals are already registered by CreateNewZDO.
+    if (!Game.instance.PortalPrefabHash.Contains(prefab))
+      ZDOMan.instance.SetDirtySector(zdo);
     return zdo;
   }
 

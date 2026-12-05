@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Data;
 
 namespace ExpandWorld.Prefab;
 
@@ -46,6 +47,11 @@ public class PrefabConnector
     {
       ZDOExtraData.s_connections.Remove(from);
       ZDOExtraData.s_connections[to] = conn;
+      if (from != to)
+      {
+        SaveRegistration.Mark(ZDOMan.instance.GetZDO(from));
+        SaveRegistration.Mark(ZDOMan.instance.GetZDO(to));
+      }
       // No need to use RPC here because the new ZDO was just created.
     }
     // If some other ZDO is connected to the swapped ZDO, update the connection.
@@ -56,6 +62,8 @@ public class PrefabConnector
         ZDOExtraData.s_connections[target] = new(otherConn.m_type, to);
         var zdo = ZDOMan.instance.GetZDO(target);
         if (zdo == null) return;
+        if (otherConn.m_target != to)
+          SaveRegistration.Mark(zdo);
         // This should guarantee that the change gets through even when not the owner.
         zdo.DataRevision += 100;
         ZDOMan.instance.ForceSendZDO(target);
@@ -63,12 +71,16 @@ public class PrefabConnector
     }
   }
   // The idea is that if something tries to connect to a swapped ZDO, it will instead connect to the new ZDO.
-  private static void Prefix(ZDOID zid, ref ZDOID target)
+  private static void Prefix(ZDOID zid, ZDOExtraData.ConnectionType connectionType, ref ZDOID target)
   {
     if (SwappedZDOs.TryGetValue(target, out var newZid))
     {
       target = newZid;
       var zdo = ZDOMan.instance.GetZDO(zid);
+      // Deserialize can call SetConnection directly, without a ZDO revision change.
+      if (!ZDOExtraData.s_connections.TryGetValue(zid, out var previous) ||
+          previous.m_type != connectionType || previous.m_target != target)
+        SaveRegistration.Mark(zdo);
       // This should guarantee that the change gets through even when not the owner.
       zdo.DataRevision += 100;
       ZDOMan.instance.ForceSendZDO(zid);
