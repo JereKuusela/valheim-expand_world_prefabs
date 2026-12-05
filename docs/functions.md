@@ -24,6 +24,7 @@ Following functions are available to be used in the yaml file:
 - `<string_*>`: Text value from the object data.
   - `<string_items>` returns the legacy inventory string if present. Otherwise it returns the byte-array inventory as Base64, or the default value if neither exists.
 - `<bool_*>`: Integer value from the object converted to true or false.
+  - Any non-zero value is considered true.
 - `<hash_*>`: Integer value from the object converted to prefab name.
 - `<vec_*>`: Vector3 value from the object converted to x,z,y.
 - `<quat_*>`: Quaternion value from the object converted to y,x,z.
