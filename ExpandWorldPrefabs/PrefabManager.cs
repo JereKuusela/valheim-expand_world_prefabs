@@ -30,7 +30,7 @@ public class Manager
       var chance = info.Chance.Get(f);
       if (chance != null && chance < 1f)
       {
-        if (UnityEngine.Random.value > chance || chance <= 0f)
+        if (chance <= 0f || UnityEngine.Random.value > chance)
           return;
       }
     }
@@ -84,7 +84,7 @@ public class Manager
       var chance = info.Chance.Get(f);
       if (chance != null && chance < 1f)
       {
-        if (UnityEngine.Random.value > chance || chance <= 0f)
+        if (chance <= 0f || UnityEngine.Random.value > chance)
           return false;
       }
     }
