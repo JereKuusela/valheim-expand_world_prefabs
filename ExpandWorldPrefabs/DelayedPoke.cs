@@ -34,7 +34,7 @@ public class DelayedPoke
   public static void Add(Poke poke, ZDOID zdo, Vector3 pos, Quaternion rot, Functions f)
   {
     var chance = poke.Chance?.Get(f) ?? 1f;
-    if (chance < 1f && Random.value > chance)
+    if (chance <= 0f || (chance < 1f && Random.value > chance))
       return;
 
     var delay = poke.Delay?.Get(f) ?? 0f;
@@ -86,7 +86,7 @@ public class DelayedPoke
   public static void AddGlobal(Poke poke, Vector3 pos, Quaternion rot, Functions f)
   {
     var chance = poke.Chance?.Get(f) ?? 1f;
-    if (chance < 1f && Random.value > chance)
+    if (chance <= 0f || (chance < 1f && Random.value > chance))
       return;
 
     var delay = poke.Delay?.Get(f) ?? 0f;
