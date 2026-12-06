@@ -3,6 +3,9 @@ namespace Data;
 // EWP only: API handlers and stored values.
 public partial class Functions
 {
+  // Copy the event context before any rule writes its counts.
+  internal Functions CopyForRule() => (Functions)MemberwiseClone();
+
   internal ObjectFunctions ForCandidate(ZDO candidate) =>
     new(ZNetScene.instance?.GetPrefab(candidate.m_prefab)?.name ?? "", args, candidate, this);
 

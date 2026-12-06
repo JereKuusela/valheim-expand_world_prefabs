@@ -28,6 +28,15 @@ public class ZdoEntry : ResolvedDataEntry
   public Dictionary<int, Quaternion>? ServerQuats;
   public Dictionary<int, byte[]>? ServerByteArrays;
 
+  internal bool LoadForInjection(DataEntry data, Functions f, ZDO? source)
+  {
+    // Only explicitly resolved transforms should be written to an existing ZDO.
+    Position = null;
+    Rotation = null;
+    Load(data, f, source);
+    return Position.HasValue || Rotation.HasValue || HasSyncedChanges();
+  }
+
   public void LoadItem(DataEntry data, Functions f)
   {
     if (data.Item == null) return;
@@ -102,6 +111,10 @@ public class ZdoEntry : ResolvedDataEntry
       zdo.Persistent = view.m_persistent;
     zdo.Distant = view.m_distant;
     zdo.Type = view.m_type;
+    // CreateNewZDO adds the object to its sector before Persistent is set.
+    // Portals are already registered by CreateNewZDO.
+    if (!Game.instance.PortalPrefabHash.Contains(prefab))
+      ZDOMan.instance.SetDirtySector(zdo);
     return zdo;
   }
 

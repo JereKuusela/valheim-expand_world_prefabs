@@ -17,6 +17,7 @@ public partial class DataEntry
     foreach (var item in items)
       item.AddTo(f, records, size);
     ItemDataHelper.SaveTo(zdo, records);
+    SaveRegistration.Mark(zdo, onlyPortals: true);
   }
   public void RemoveItems(Functions f, ZDO zdo)
   {
@@ -28,6 +29,7 @@ public partial class DataEntry
     foreach (var item in items)
       item.RemoveFrom(f, records);
     ItemDataHelper.SaveTo(zdo, records);
+    SaveRegistration.Mark(zdo, onlyPortals: true);
   }
   public List<ItemValue> GenerateItems(Functions f, Vector2i size)
   {

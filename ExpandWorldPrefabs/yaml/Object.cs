@@ -110,6 +110,9 @@ public class Object
 
   internal bool MatchesCondition(ZDO zdo, Functions f) => Condition == null || Condition.Evaluate(f.ForCandidate(zdo));
 
+  internal bool MatchesCondition(ZDOID id, Functions f) =>
+    Condition == null || (ZDOMan.instance.GetZDO(id) is { } candidate && MatchesCondition(candidate, f));
+
   public bool AllowSelf(Functions f) => IncludeSelfValue?.GetBool(f) == true;
 }
 

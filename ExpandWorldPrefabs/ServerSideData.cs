@@ -66,17 +66,21 @@ public static class ServerSideData
     harmony.Patch(resetMethod, prefix: new HarmonyMethod(resetPrefix));
 
     var prepareMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.PrepareSave));
-    var preparePrefix = AccessTools.Method(typeof(ServerSideData), nameof(BeforePrepareSave));
-    harmony.Patch(prepareMethod, prefix: new HarmonyMethod(preparePrefix));
+    var preparePostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterPrepareSave));
+    harmony.Patch(prepareMethod, postfix: new HarmonyMethod(preparePostfix) { priority = Priority.Last });
 
     // Modify only the save result; the live ZDO and its ExtraData stay untouched.
     var getSaveDataMethod = AccessTools.Method(typeof(ZDOExtraData), nameof(ZDOExtraData.GetSaveData));
     var saveDataPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterGetSaveData));
     harmony.Patch(getSaveDataMethod, postfix: new HarmonyMethod(saveDataPostfix));
 
-    var cleanupMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.SaveCleanup));
-    var cleanupPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterSaveCleanup));
-    harmony.Patch(cleanupMethod, postfix: new HarmonyMethod(cleanupPostfix));
+    var saveThreadMethod = AccessTools.Method(typeof(ZNet), nameof(ZNet.SaveWorldThread));
+    var saveThreadFinalizer = AccessTools.Method(typeof(ServerSideData), nameof(ClearSaveSnapshot));
+    var saveWorldMethod = AccessTools.Method(typeof(ZNet), nameof(ZNet.SaveWorld));
+    var saveWorldFinalizer = AccessTools.Method(typeof(ServerSideData), nameof(AfterSaveWorld));
+    // The worker can return before native SaveCleanup is reached.
+    harmony.Patch(saveThreadMethod, finalizer: new HarmonyMethod(saveThreadFinalizer));
+    harmony.Patch(saveWorldMethod, finalizer: new HarmonyMethod(saveWorldFinalizer));
 
     var destroyMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.HandleDestroyedZDO), [typeof(ZDOID)]);
     var destroyPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterDestroyed));
@@ -95,23 +99,25 @@ public static class ServerSideData
     var resetMethod = AccessTools.Method(typeof(ZDOID), nameof(ZDOID.Reset));
     var resetPrefix = AccessTools.Method(typeof(ServerSideData), nameof(ClearAll));
     var prepareMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.PrepareSave));
-    var preparePrefix = AccessTools.Method(typeof(ServerSideData), nameof(BeforePrepareSave));
+    var preparePostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterPrepareSave));
     var getSaveDataMethod = AccessTools.Method(typeof(ZDOExtraData), nameof(ZDOExtraData.GetSaveData));
     var saveDataPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterGetSaveData));
-    var cleanupMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.SaveCleanup));
-    var cleanupPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterSaveCleanup));
+    var saveThreadMethod = AccessTools.Method(typeof(ZNet), nameof(ZNet.SaveWorldThread));
+    var saveThreadFinalizer = AccessTools.Method(typeof(ServerSideData), nameof(ClearSaveSnapshot));
+    var saveWorldMethod = AccessTools.Method(typeof(ZNet), nameof(ZNet.SaveWorld));
+    var saveWorldFinalizer = AccessTools.Method(typeof(ServerSideData), nameof(AfterSaveWorld));
     var destroyMethod = AccessTools.Method(typeof(ZDOMan), nameof(ZDOMan.HandleDestroyedZDO), [typeof(ZDOID)]);
     var destroyPostfix = AccessTools.Method(typeof(ServerSideData), nameof(AfterDestroyed));
 
     harmony.Unpatch(loadMethod, loadPostfix);
     harmony.Unpatch(resetMethod, resetPrefix);
-    harmony.Unpatch(prepareMethod, preparePrefix);
+    harmony.Unpatch(prepareMethod, preparePostfix);
     harmony.Unpatch(getSaveDataMethod, saveDataPostfix);
-    harmony.Unpatch(cleanupMethod, cleanupPostfix);
+    harmony.Unpatch(saveThreadMethod, saveThreadFinalizer);
+    harmony.Unpatch(saveWorldMethod, saveWorldFinalizer);
     harmony.Unpatch(destroyMethod, destroyPostfix);
 
-    SavePayloads = null;
-    SaveSkipped = null;
+    ClearSaveSnapshot();
     ClearAll();
   }
 
@@ -120,70 +126,54 @@ public static class ServerSideData
     Deserialize(__instance);
   }
 
-  // Valheim uses snapshot too, so match that logic.
-  private static void BeforePrepareSave(ZDOMan __instance)
+  internal static void AfterPrepareSave(ZDOMan __instance)
   {
-    var dirtyChunks = __instance.m_dirtyChunks[0];
-    var dirtyPortals = __instance.DirtyPortalObjects;
-    var portalHashes = Game.instance.PortalPrefabHash;
-    HashSet<ZDOID> skipped = [];
-    SavePayloads = BuildSaveSnapshot(id =>
-    {
-      var zdo = __instance.GetZDO(id);
-      return zdo != null && zdo.Persistent && WillBeSaved(zdo, dirtyChunks, dirtyPortals, portalHashes);
-    }, skipped);
+    SavePayloads = BuildSaveSnapshot(__instance.m_saveData.m_objectsByChunk, out var skipped);
     SaveSkipped = skipped;
     SaveMisses = 0;
   }
 
-  internal static Dictionary<ZDOID, byte[]> BuildSaveSnapshot(Func<ZDOID, bool> include, HashSet<ZDOID> skipped)
+  internal static Dictionary<ZDOID, byte[]> BuildSaveSnapshot(
+    IEnumerable<Tuple<ZoneSystem.ChunkIndex, List<ZDO>>> chunks, out HashSet<ZDOID> skipped)
   {
-    HashSet<ZDOID> ids = [
+    skipped = [
       .. Strings.Keys, .. Floats.Keys, .. Ints.Keys, .. Longs.Keys,
       .. Vecs.Keys, .. Quats.Keys, .. Bytes.Keys
     ];
 
     Dictionary<ZDOID, byte[]> snapshot = [];
-    foreach (var id in ids)
+    foreach (var chunk in chunks)
     {
-      if (!include(id))
+      foreach (var zdo in chunk.Item2)
       {
-        skipped.Add(id);
-        continue;
+        var id = zdo.m_uid;
+        if (!skipped.Remove(id))
+          continue;
+        var payload = Serialize(id);
+        if (payload != null && payload.Length > 0)
+          snapshot.Add(id, payload);
       }
-      var payload = Serialize(id);
-      if (payload != null && payload.Length > 0)
-        snapshot.Add(id, payload);
     }
     return snapshot;
   }
 
-  // Mirrors ZDOMan.GetSaveClonePerChunk which only writes dirty chunks (at any merged chunk size).
-  private static bool WillBeSaved(ZDO zdo, HashSet<ZoneSystem.ChunkIndex> dirtyChunks, bool dirtyPortals, List<int> portalHashes)
+  internal static void AfterSaveWorld(ZNet __instance, Exception? __exception)
   {
-    if (portalHashes.Contains(zdo.GetPrefab()))
-      return dirtyPortals;
-    var chunk = ZoneSystem.GetZonesChunk(zdo.GetSectorIndex());
-    if (dirtyChunks.Contains(chunk))
-      return true;
-    for (byte size = 1; size <= 3; size++)
-    {
-      chunk = ZoneSystem.ChunkIndexFromIndexAndSize(chunk, size);
-      if (dirtyChunks.Contains(chunk))
-        return true;
-    }
-    return false;
+    if (__exception != null && __instance.m_saveThread?.IsAlive != true)
+      ClearSaveSnapshot();
   }
 
-  private static void AfterSaveCleanup()
+  internal static void ClearSaveSnapshot()
   {
-    if (SaveMisses > 0)
-      Log.Warning($"ServerSideData: {SaveMisses} saved objects were skipped by the dirty chunk check and lost their server side data. Please report this.");
+    var misses = SaveMisses;
     SavePayloads = null;
     SaveSkipped = null;
+    SaveMisses = 0;
+    if (misses > 0)
+      Log.Warning($"ServerSideData: {misses} objects were serialized without their server side data because they were missing from the prepared snapshot. Please report this.");
   }
 
-  private static void AfterGetSaveData(ZDOID zid, ref List<KeyValuePair<int, byte[]>> byteArray)
+  internal static void AfterGetSaveData(ZDOID zid, ref List<KeyValuePair<int, byte[]>> byteArray)
   {
     var snapshot = SavePayloads;
     if (snapshot == null)
@@ -387,38 +377,45 @@ public static class ServerSideData
   }
   public static void RemoveString(ZDO zdo, int key)
   {
-    RemoveFromStore(Strings, zdo, key);
-    ZDOExtraData.s_strings.Remove(zdo.m_uid, key);
+    var removed = RemoveFromStore(Strings, zdo, key);
+    if (zdo.RemoveString(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveFloat(ZDO zdo, int key)
   {
-    RemoveFromStore(Floats, zdo, key);
-    zdo.RemoveFloat(key);
+    var removed = RemoveFromStore(Floats, zdo, key);
+    if (zdo.RemoveFloat(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveInt(ZDO zdo, int key)
   {
-    RemoveFromStore(Ints, zdo, key);
-    zdo.RemoveInt(key);
+    var removed = RemoveFromStore(Ints, zdo, key);
+    if (zdo.RemoveInt(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveLong(ZDO zdo, int key)
   {
-    RemoveFromStore(Longs, zdo, key);
-    zdo.RemoveLong(key);
+    var removed = RemoveFromStore(Longs, zdo, key);
+    if (zdo.RemoveLong(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveVec(ZDO zdo, int key)
   {
-    RemoveFromStore(Vecs, zdo, key);
-    zdo.RemoveVec3(key);
+    var removed = RemoveFromStore(Vecs, zdo, key);
+    if (zdo.RemoveVec3(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveQuaternion(ZDO zdo, int key)
   {
-    RemoveFromStore(Quats, zdo, key);
-    zdo.RemoveQuaternion(key);
+    var removed = RemoveFromStore(Quats, zdo, key);
+    if (zdo.RemoveQuaternion(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void RemoveBytes(ZDO zdo, int key)
   {
-    RemoveFromStore(Bytes, zdo, key);
-    ZDOExtraData.s_byteArrays.Remove(zdo.m_uid, key);
+    var removed = RemoveFromStore(Bytes, zdo, key);
+    if (zdo.RemoveByteArray(key) && !removed)
+      SaveRegistration.Mark(zdo);
   }
   public static void CleanSyncedData(ZDO zdo)
   {
@@ -465,7 +462,7 @@ public static class ServerSideData
     }
 
     data[key] = value is byte[] bytes ? (T)(object)(byte[])bytes.Clone() : value;
-    MarkSaveChunkDirty(zdo);
+    SaveRegistration.Mark(zdo);
     return true;
   }
 
@@ -475,12 +472,6 @@ public static class ServerSideData
     for (var i = 0; i < left.Length; ++i)
       if (left[i] != right[i]) return false;
     return true;
-  }
-
-  private static void MarkSaveChunkDirty(ZDO zdo)
-  {
-    if (zdo.Persistent && ZDOMan.instance != null && ZNet.instance != null && ZNet.instance.IsServer())
-      ZDOMan.instance.SetDirtySector(zdo);
   }
 
   private static void Remove(ZDOID id)
@@ -512,7 +503,7 @@ public static class ServerSideData
       return false;
     if (data.Count == 0)
       store.Remove(id);
-    MarkSaveChunkDirty(zdo);
+    SaveRegistration.Mark(zdo);
     return true;
   }
 

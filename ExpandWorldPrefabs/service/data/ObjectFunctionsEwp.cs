@@ -46,7 +46,7 @@ public partial class ObjectFunctions
   {
     if (RuleContext != null)
       return (RuleContext as ObjectFunctions)?.ResolveRuleObjectCount(value, defaultValue);
-    return value == null ? GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture) : GetObjectCount(value, defaultValue);
+    return value == null ? (objects == null ? "0" : GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture)) : GetObjectCount(value, defaultValue);
   }
 
   private Dictionary<int, Dictionary<string, int>> GetObjectCounts() => objectCounts ??= objects == null ? [] : ObjectsFiltering.GetCounts(objects, zdo, this, out objectTotals);

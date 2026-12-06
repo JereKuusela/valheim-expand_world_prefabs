@@ -144,6 +144,9 @@ public class ResolvedDataEntry
 
   public virtual void Write(ZDO zdo)
   {
+    // Register the old chunk before a persistent object can become nonpersistent.
+    if (Persistent == false && zdo.Persistent)
+      SaveRegistration.Mark(zdo);
     var id = zdo.m_uid;
     if (Floats?.Count > 0)
     {
@@ -194,6 +197,8 @@ public class ResolvedDataEntry
     if (Priority.HasValue) zdo.Type = Priority.Value;
     if (Position.HasValue) zdo.SetPosition(Position.Value);
     if (Rotation.HasValue) zdo.m_rotation = Rotation.Value;
+    if (HasSyncedChanges())
+      SaveRegistration.Mark(zdo);
   }
 
   public virtual bool HasSyncedChanges()
@@ -226,7 +231,7 @@ public class ResolvedDataEntry
       var otherZdo = ZDOMan.instance.GetZDO(targetId);
       if (otherZdo == null) return;
 
-      ownZdo.SetConnection(type, targetId);
+      SaveRegistration.SetConnection(ownZdo, type, targetId);
       // Portal is two way.
       if (type == ZDOExtraData.ConnectionType.Portal)
         otherZdo.SetConnection(ZDOExtraData.ConnectionType.Portal, ownId);
@@ -241,7 +246,7 @@ public class ResolvedDataEntry
       var otherZdo = ZDOMan.instance.GetZDO(other.Key);
       if (otherZdo == null) return;
       // Connection is always one way here, otherwise TargetConnectionId would be set.
-      otherZdo.SetConnection(other.Value.m_type, ownId);
+      SaveRegistration.SetConnection(otherZdo, other.Value.m_type, ownId);
     }
   }
   private void HandleHashConnection(ZDO ownZdo)
@@ -269,14 +274,14 @@ public class ResolvedDataEntry
       // Spawn is one way.
       var connZDO = isOtherTarget ? ownZdo : otherZdo;
       var targetId = isOtherTarget ? otherId : ownId;
-      connZDO.SetConnection(ZDOExtraData.ConnectionType.Spawned, targetId);
+      SaveRegistration.SetConnection(connZDO, ZDOExtraData.ConnectionType.Spawned, targetId);
     }
     if ((type & ZDOExtraData.ConnectionType.SyncTransform) > 0)
     {
       // Sync is one way.
       var connZDO = isOtherTarget ? ownZdo : otherZdo;
       var targetId = isOtherTarget ? otherId : ownId;
-      connZDO.SetConnection(ZDOExtraData.ConnectionType.SyncTransform, targetId);
+      SaveRegistration.SetConnection(connZDO, ZDOExtraData.ConnectionType.SyncTransform, targetId);
     }
     if ((type & ZDOExtraData.ConnectionType.Portal) > 0)
     {
