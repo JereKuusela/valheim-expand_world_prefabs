@@ -27,6 +27,7 @@ public class DirectPokeConditionTests
   private ZDO receiver = null!;
   private ZDO connected = null!;
   private object? oldNet, oldMan, oldLogger;
+  private CandidateContextScene? scene;
 
   private static T New<T>() => (T)FormatterServices.GetUninitializedObject(typeof(T));
 
@@ -42,6 +43,7 @@ public class DirectPokeConditionTests
   [SetUp]
   public void SetUp()
   {
+    scene = new CandidateContextScene("Sender", "Receiver", "Connected");
     oldNet = NetInstance.GetValue(null);
     oldMan = ManInstance.GetValue(null);
     oldLogger = Logger.GetValue(null);
@@ -71,6 +73,7 @@ public class DirectPokeConditionTests
     Logger.SetValue(null, oldLogger);
     ManInstance.SetValue(null, oldMan);
     NetInstance.SetValue(null, oldNet);
+    scene?.Dispose();
   }
 
   private ObjectFunctions Context() => new("Sender", ["start", receiver.m_uid.ToString()], sender);
@@ -83,10 +86,12 @@ public class DirectPokeConditionTests
   [TestCase("target", "1 = 1", "5", true)]
   [TestCase("target", null, "5", true)]
   [TestCase("target", "1 =", "5", false)]
-  [TestCase("target", "<prefab> = Sender AND <par0> = start", "5", true)]
-  [TestCase("target", "<prefab> = Receiver", "5", false)]
+  [TestCase("target", "<prefab> = Sender AND <par0> = start", "5", false)]
+  [TestCase("target", "<prefab> = Receiver AND <par0> = start", "5", true)]
   [TestCase("self", "1 = 0", "5", false)]
   [TestCase("connected", "1 = 0", "5", false)]
+  [TestCase("self", "<prefab> = Sender", "5", true)]
+  [TestCase("connected", "<prefab> = Connected", "5", true)]
   public void DirectTargetsRespectCondition(string mode, string? condition, string delay, bool expected)
   {
     var f = Context();
@@ -102,12 +107,12 @@ public class DirectPokeConditionTests
     Add(yaml, f);
     Assert.That(f.Amount, Is.EqualTo(expected ? 1 : 0));
     Assert.That(Timers.Count, Is.EqualTo(expected ? 1 : 0));
-    if (expected) Assert.That(Timers.Contains(receiver.m_uid), Is.True);
+    if (expected) Assert.That(Timers.Contains(mode == "self" ? sender.m_uid : mode == "connected" ? connected.m_uid : receiver.m_uid), Is.True);
   }
 
   [TestCase(true)]
   [TestCase(false)]
-  public void CombinedRepeatedPokeEvaluatesConditionOncePerAttempt(bool allowed)
+  public void CombinedRepeatedPokeEvaluatesConditionPerCandidatePerAttempt(bool allowed)
   {
     var evaluations = 0;
     var arguments = 0;
@@ -122,7 +127,7 @@ public class DirectPokeConditionTests
         condition = "<directpokeconditionprobe>", delay = "5", repeat = "1",
         pars = "<directpokeargsprobe>"
       }, f);
-      Assert.That(evaluations, Is.EqualTo(2));
+      Assert.That(evaluations, Is.EqualTo(6));
       Assert.That(arguments, Is.EqualTo(allowed ? 2 : 0));
       Assert.That(f.Amount, Is.EqualTo(allowed ? 6 : 0));
       Assert.That(Timers.Count, Is.EqualTo(allowed ? 3 : 0));
@@ -137,8 +142,26 @@ public class DirectPokeConditionTests
     }
   }
 
+  [Test]
+  public void DirectTargetsAreIndividuallyFilteredBeforeScheduling()
+  {
+    var f = Context();
+    Add(new PokeYaml
+    {
+      target = "<par1>", self = "true", connected = "true",
+      condition = "<prefab> = Receiver OR <prefab> = Connected",
+      delay = "5", repeat = "1", pars = "received"
+    }, f);
+    Assert.That(f.Amount, Is.EqualTo(4));
+    Assert.That(Timers.Count, Is.EqualTo(2));
+    Assert.That(Timers.Contains(sender.m_uid), Is.False);
+    Assert.That(((IList)Timers[receiver.m_uid]!).Count, Is.EqualTo(2));
+    Assert.That(((IList)Timers[connected.m_uid]!).Count, Is.EqualTo(2));
+  }
+
   [TestCase("1 = 0", false)]
-  [TestCase("<prefab> = Sender", true)]
+  [TestCase("<prefab> = Sender", false)]
+  [TestCase("<prefab> = Receiver", true)]
   public void PrefabSearchKeepsConditionBehavior(string condition, bool expected)
   {
     var f = Context();

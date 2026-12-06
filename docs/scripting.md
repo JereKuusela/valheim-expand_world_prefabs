@@ -296,7 +296,9 @@ bannedFilters:
     - All objects are searched if the max distance is more than 10000 meters.
   - minHeight: Minimum height difference to the object.
   - maxHeight: Maximum height difference to the object.
-  - condition: Optional condition expression. Must evaluate to true for the object.
+  - condition: Optional condition expression evaluated for each candidate object. For example `<int_level> = 2` matches candidates with a stored level of 2.
+    - Object functions (such as `<prefab>`, `<zdo>`, `<x>` and `<int_*>`) refer to the candidate, not the original object as in older versions. Event arguments and event time still refer to the original event.
+    - Dynamic values in search settings and data filters still use the original rule context.
   - weight: How much this object counts towards the `objectsLimit`. Default is 1.
   - offset: Position offset in x,z,y from the original object position and rotation.  
   - Data filters like `filter`, `filters`, `bannedFilter` and `bannedFilters` can be used to filter the object.
@@ -455,7 +457,7 @@ Poking allows to trigger actions on other objects (or even on the original objec
     - Global triggers don't have any object, so the distance is from the world center (0,0,0).
   - minHeight: Minimum height difference from the poker.
   - maxHeight: Maximum height difference from the poker.
-  - condition: Optional condition expression. Also applies to direct pokes using `target`, `self` or `connected`.
+  - condition: Optional condition expression evaluated for each candidate, including direct pokes using `target`, `self` or `connected`. See [object filters](#object-filters) for the context.
   - position: Absolute position in x,z,y to override the original object position.
   - offset: Position offset in x,z,y from the original object position and rotation.
   - Data filters like `filter`, `filters`, `bannedFilter` and `bannedFilters` can be used to filter the affected objects.

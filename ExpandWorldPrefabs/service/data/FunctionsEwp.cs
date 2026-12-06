@@ -6,6 +6,9 @@ public partial class Functions
   // Copy the event context before any rule writes its counts.
   internal Functions CopyForRule() => (Functions)MemberwiseClone();
 
+  internal ObjectFunctions ForCandidate(ZDO candidate) =>
+    new(ZNetScene.instance?.GetPrefab(candidate.m_prefab)?.name ?? "", args, candidate, this);
+
   partial void ResolveApiFunction(string key, ref string? result) => result = ExpandWorld.Prefab.Api.ResolveFunction(key);
   partial void ResolveApiValueFunction(string key, string value, ref string? result) => result = key switch
   {

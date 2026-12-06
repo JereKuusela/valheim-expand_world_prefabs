@@ -29,7 +29,7 @@ public partial class ObjectFunctions
       "pname" => PeerManager.GetPName(zdo),
       "pchar" => PeerManager.GetPChar(zdo),
       "pvisible" => PeerManager.GetPVisible(zdo),
-      "objectcount" => objects == null ? "0" : GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture),
+      "objectcount" => ResolveRuleObjectCount(null, ""),
       _ => null,
     };
 
@@ -37,9 +37,17 @@ public partial class ObjectFunctions
     result = key switch
     {
       "pdata" => PeerManager.GetPlayerData(zdo, value),
-      "objectcount" => GetObjectCount(value, defaultValue),
+      "objectcount" => ResolveRuleObjectCount(value, defaultValue),
       _ => null,
     };
+
+  // Counts describe the original rule search, not a new search around each candidate.
+  private string? ResolveRuleObjectCount(string? value, string defaultValue)
+  {
+    if (RuleContext != null)
+      return (RuleContext as ObjectFunctions)?.ResolveRuleObjectCount(value, defaultValue);
+    return value == null ? (objects == null ? "0" : GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture)) : GetObjectCount(value, defaultValue);
+  }
 
   private Dictionary<int, Dictionary<string, int>> GetObjectCounts() => objectCounts ??= objects == null ? [] : ObjectsFiltering.GetCounts(objects, zdo, this, out objectTotals);
 
