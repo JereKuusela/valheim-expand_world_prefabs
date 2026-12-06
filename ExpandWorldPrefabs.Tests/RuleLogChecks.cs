@@ -7,10 +7,11 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using ExpandWorld.Prefab;
+using NUnit.Framework;
 
 namespace ExpandWorldPrefabs.Tests;
 
-// Dependency-free transport checks used by NUnit.
+// Transport checks used by NUnit.
 // Real transport source; fake sinks inject stalls/failures without requiring Unity.
 internal static class RuleLogChecks
 {
@@ -265,15 +266,20 @@ internal static class RuleLogChecks
     {
       worker.TryWrite(new RuleLogSource("blocked"), "", Echo);
       Check(sink.Entered.Wait(2000), "shutdown stall");
-      worker.TryWrite(new RuleLogSource("abandon-after-deadline"), "", Echo);
+      Check(worker.TryWrite(new RuleLogSource("abandon-after-deadline"), "", Echo),
+        "second record enters shutdown queue");
+      const int timeout = 30;
       var clock = Stopwatch.StartNew();
-      Check(!worker.Stop(30), "stalled shutdown should time out");
+      Check(!worker.Stop(timeout), "stalled shutdown should time out");
+      var deadline = Stopwatch.StartNew();
       Check(clock.ElapsedMilliseconds < 500 && sink.Closes == 0, "no forced close on producer thread");
       Check(!worker.TryWrite(new RuleLogSource("late"), "", Echo), "no writes after stop");
+      // The join timeout can return before the worker's deadline.
+      Until(() => deadline.ElapsedMilliseconds >= timeout, "shutdown deadline");
     }
     finally { sink.Resume.Set(); Check(worker.Stop(2000), "worker exits after storage resumes"); }
-    Check(!sink.Lines.Contains("abandon-after-deadline") && sink.Lines.Any(x => x.StartsWith("[EWP LOG GAP]")),
-      "deadline abandons queue visibly");
+    Assert.That(sink.Lines.Contains("abandon-after-deadline"), Is.False, "deadline abandons queued record");
+    Assert.That(sink.Lines.Any(x => x.StartsWith("[EWP LOG GAP]")), Is.True, "abandoned record produces gap notice");
     Check(!sink.WrongThread, "one owner during timeout");
   }
 
