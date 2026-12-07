@@ -130,6 +130,16 @@ public class StateHookTests
     }
   }
 
+  [Test]
+  public void MineRock5HandlerUsesNativeSignature()
+  {
+    var pars = (ParameterInfo[])typeof(HandleClientRPCs).GetField("MineRock5DamagePars",
+      BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+    Assert.That(pars[0].Member.DeclaringType, Is.EqualTo(typeof(MineRock5)));
+    Assert.That(Array.ConvertAll(pars, p => p.ParameterType),
+      Is.EqualTo(new[] { typeof(long), typeof(HitData), typeof(int) }));
+  }
+
   [TestCase("RPCAddItemPars", typeof(CookingStation), typeof(string))]
   [TestCase("FermenterAddItemPars", typeof(Fermenter), typeof(int))]
   public void ItemHandlerUsesNativeSignature(string field, Type component, Type itemType)

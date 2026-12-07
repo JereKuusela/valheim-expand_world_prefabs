@@ -72,12 +72,11 @@ public class HandleClientRPCs
     return !cancel;
   }
 
-  private static GameObject? GetRpcTarget(ZDO zdo)
+  private static GameObject? GetRpcPrefab(ZDO zdo)
   {
     var scene = ZNetScene.instance;
     if (!scene) return null;
-    var view = scene.FindInstance(zdo);
-    return view ? view.gameObject : scene.GetPrefab(zdo.GetPrefab());
+    return scene.GetPrefab(zdo.GetPrefab());
   }
 
   static readonly int AlertHash = ZdoHelper.Hash("Alert");
@@ -169,7 +168,7 @@ public class HandleClientRPCs
   // MineRock5 registers the same RPC name with an extra hit area index.
   private static bool DamageOrHit(ZDO zdo, ZRoutedRpc.RoutedRPCData data, bool damage)
   {
-    var target = GetRpcTarget(zdo);
+    var target = GetRpcPrefab(zdo);
     if (target && target.TryGetComponent(out MineRock5 _))
       return MineRock5Damage(zdo, data);
     return damage && RPCDamage(zdo, data);
@@ -303,7 +302,7 @@ public class HandleClientRPCs
   static readonly ParameterInfo[] FermenterAddItemPars = AccessTools.Method(typeof(Fermenter), nameof(Fermenter.RPC_AddItem)).GetParameters();
   private static bool RPCAddItem(ZDO zdo, ZRoutedRpc.RoutedRPCData data)
   {
-    var target = GetRpcTarget(zdo);
+    var target = GetRpcPrefab(zdo);
     if (!target) return false;
     var fermenter = target.TryGetComponent(out Fermenter _);
     var cooking = target.TryGetComponent(out CookingStation _);
