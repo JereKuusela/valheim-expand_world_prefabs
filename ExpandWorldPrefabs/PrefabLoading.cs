@@ -294,6 +294,7 @@ public class Loading
 }
 
 [HarmonyPatch(typeof(ZoneSystem), nameof(ZoneSystem.Start)), HarmonyPriority(Priority.VeryLow)]
+[HarmonyAfter("expand_world_data")]
 public class InitializeContent
 {
   static void Postfix()
