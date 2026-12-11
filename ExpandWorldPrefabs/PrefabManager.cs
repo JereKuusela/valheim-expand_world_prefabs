@@ -354,7 +354,7 @@ public class Manager
     if (info.LegacyPokes != null)
     {
       var zdos = ObjectsFiltering.GetNearby(info.PokeLimit, info.LegacyPokes, pos, rot, f, zdo.m_uid, false);
-      var pokeParameter = Prefab.Poke.PokeEvaluate(f.Replace(info.PokeParameter)).Split(' ');
+      var pokeParameter = Prefab.Poke.SplitArgs(f.Replace(info.PokeParameter));
       var delay = info.PokeDelay;
       DelayedPoke.Add(delay, zdos, pokeParameter);
     }
@@ -371,9 +371,9 @@ public class Manager
     if (info.LegacyPokes != null)
     {
       var zdos = ObjectsFiltering.GetNearby(info.PokeLimit, info.LegacyPokes, pos, Quaternion.identity, f, null, false);
-      var pokeParameter = Prefab.Poke.PokeEvaluate(f.Replace(info.PokeParameter));
+      var pokeParameter = Prefab.Poke.SplitArgs(f.Replace(info.PokeParameter));
       var delay = info.PokeDelay;
-      DelayedPoke.Add(delay, zdos, pokeParameter.Split(' '));
+      DelayedPoke.Add(delay, zdos, pokeParameter);
     }
     var weightedPoke = info.GetWeightedPoke(f);
     if (weightedPoke != null)
