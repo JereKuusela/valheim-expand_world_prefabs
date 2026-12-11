@@ -68,6 +68,13 @@ public class DelayedPoke
     }
     var self = poke.Filter.AllowSelf(f);
     var target = poke.Target?.Get(f);
+    if (!connected && !poke.Filter.HasCondition && (!self || target == null || target == zdo))
+    {
+      if ((self ? zdo : target) is not { } recipient || (!self && recipient == zdo)) return;
+      f.SetPokeTargets(poke.Slot, [recipient]);
+      Add(delay, [recipient], poke.GetArgs(f));
+      return;
+    }
     if (self || target != null || connected)
     {
       HashSet<ZDOID> targets = [];
