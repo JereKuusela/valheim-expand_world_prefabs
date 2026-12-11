@@ -160,52 +160,42 @@ public class InfoSelector
     if (d.Groups == null) return true;
     return d.Groups.Any(group => Api.IsInGroup(pid, cid, group));
   }
-  private static bool CheckLocations(Rule d, Vector3 pos, Vector2s zone) => CheckBannedLocations(d, pos, zone) && CheckRequiredLocations(d, pos, zone);
-  private static bool CheckBannedLocations(Rule d, Vector3 pos, Vector2s zone)
+  private static bool CheckLocations(Rule d, Vector3 pos, Vector2s zone)
   {
-    if (d.BannedLocations == null) return true;
+    var locations = d.Locations;
+    var exclusions = d.BannedLocations;
+    if (locations == null && exclusions == null) return true;
     // +1 because the location can be at zone edge, so any distance can be on the next zone.
-    int di = (int)(d.BannedLocationDistance / 64f) + 1;
-    int dj = (int)(d.BannedLocationDistance / 64f) + 1;
-    int minI = zone.x - di;
-    int maxI = zone.x + di;
-    int minJ = zone.y - dj;
-    int maxJ = zone.y + dj;
-    for (int i = minI; i <= maxI; i++)
+    int requiredSpan = (int)(d.LocationDistance / 64f) + 1;
+    int bannedSpan = (int)(d.BannedLocationDistance / 64f) + 1;
+    if (locations != null && exclusions != null && requiredSpan != bannedSpan)
+      return Scan(null, exclusions, bannedSpan) && Scan(locations, null, requiredSpan);
+    return Scan(locations, exclusions, exclusions == null ? requiredSpan : bannedSpan);
+
+    bool Scan(LocationNames? required, LocationNames? banned, int span)
     {
-      for (int j = minJ; j <= maxJ; j++)
+      bool found = required == null;
+      for (int i = zone.x - span; i <= zone.x + span; i++)
       {
-        var key = new Vector2s(i, j);
-        if (!ZoneSystem.instance.m_locationInstances.TryGetValue(key, out var loc)) continue;
-        if (!d.BannedLocations.Contains(loc.m_location.m_prefabName)) continue;
-        var dist = d.BannedLocationDistance == 0 ? loc.m_location.m_exteriorRadius : d.BannedLocationDistance;
-        if (Utils.DistanceXZ(loc.m_position, pos) <= dist) return false;
+        for (int j = zone.y - span; j <= zone.y + span; j++)
+        {
+          if (!ZoneSystem.instance.m_locationInstances.TryGetValue(new Vector2s(i, j), out var loc)) continue;
+          var name = loc.m_location.m_prefabName;
+          bool excluded = banned?.Contains(name) == true;
+          var distance = excluded ? Utils.DistanceXZ(loc.m_position, pos) : 0f;
+          if (excluded && distance <= (d.BannedLocationDistance == 0 ? loc.m_location.m_exteriorRadius : d.BannedLocationDistance))
+            return false;
+          if (found || !required!.Contains(name)) continue;
+          if (!excluded) distance = Utils.DistanceXZ(loc.m_position, pos);
+          if (distance <= (d.LocationDistance == 0 ? loc.m_location.m_exteriorRadius : d.LocationDistance))
+          {
+            if (banned == null) return true;
+            found = true;
+          }
+        }
       }
+      return found;
     }
-    return true;
-  }
-  private static bool CheckRequiredLocations(Rule d, Vector3 pos, Vector2s zone)
-  {
-    if (d.Locations == null) return true;
-    // +1 because the location can be at zone edge, so any distance can be on the next zone.
-    int di = (int)(d.LocationDistance / 64f) + 1;
-    int dj = (int)(d.LocationDistance / 64f) + 1;
-    int minI = zone.x - di;
-    int maxI = zone.x + di;
-    int minJ = zone.y - dj;
-    int maxJ = zone.y + dj;
-    for (int i = minI; i <= maxI; i++)
-    {
-      for (int j = minJ; j <= maxJ; j++)
-      {
-        var key = new Vector2s(i, j);
-        if (!ZoneSystem.instance.m_locationInstances.TryGetValue(key, out var loc)) continue;
-        if (!d.Locations.Contains(loc.m_location.m_prefabName)) continue;
-        var dist = d.LocationDistance == 0 ? loc.m_location.m_exteriorRadius : d.LocationDistance;
-        if (Utils.DistanceXZ(loc.m_position, pos) <= dist) return true;
-      }
-    }
-    return false;
   }
   private static Rule? Randomize(Rule[] valid, Functions f)
   {
