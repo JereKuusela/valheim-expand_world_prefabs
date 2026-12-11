@@ -115,8 +115,7 @@ public class DataStorage
   }
   private static void SetValueSub(string key, string value)
   {
-    if (value == "" && !Database.ContainsKey(key)) return;
-    else if (Database.TryGetValue(key, out var oldValue) && oldValue == value) return;
+    if ((Database.TryGetValue(key, out var oldValue) ? oldValue : "") == value) return;
 
     if (value == "") Database.Remove(key);
     else Database[key] = value;
