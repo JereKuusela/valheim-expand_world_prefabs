@@ -60,8 +60,13 @@ public partial class ItemValue
     }
   }
   public void AddTo(Functions f, List<ItemRecord> records, Vector2i size)
+    => AddTo(f, records, size, Stack?.Get(f) ?? 1);
+
+  internal void AddRolledTo(Functions f, List<ItemRecord> records, Vector2i size)
+    => AddTo(f, records, size, RolledStack);
+
+  private void AddTo(Functions f, List<ItemRecord> records, Vector2i size, int stack)
   {
-    var stack = Stack?.Get(f) ?? 1;
     stack = StackTo(f, stack, records);
     InsertTo(f, stack, records, size);
   }

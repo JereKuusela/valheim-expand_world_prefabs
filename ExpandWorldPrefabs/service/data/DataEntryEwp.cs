@@ -15,7 +15,7 @@ public partial class DataEntry
     var records = ItemDataHelper.Load(zdo);
     var items = GenerateItems(f, size);
     foreach (var item in items)
-      item.AddTo(f, records, size);
+      item.AddRolledTo(f, records, size);
     ItemDataHelper.SaveTo(zdo, records);
     SaveRegistration.Mark(zdo, onlyPortals: true);
   }
