@@ -18,7 +18,6 @@ public static class Paint
     Vector3 vector = pos - zonePos;
     var x = Mathf.FloorToInt(vector.x + 0.5f) + 32;
     var y = Mathf.FloorToInt(vector.z + 0.5f) + 32;
-    var index = x + y * 65;
 
     var package = new ZPackage(Utils.Decompress(data));
     package.ReadInt();
@@ -35,6 +34,9 @@ public static class Paint
       }
     }
     var num2 = package.ReadInt();
+    var index = num2 == 64 * 64
+      ? Mathf.Min(x, 63) + Mathf.Min(y, 63) * 64
+      : x + y * 65;
 
     for (var j = 0; j < num2; j++)
     {
