@@ -21,16 +21,20 @@ public partial class Functions
   private const int ConditionGroupBudget = 256;
 
   // Condition values can reference value groups, so these are expanded to all values.
-  private string? ResolveConditionValue(string value, ref int budget)
+  private string? ResolveConditionValue(string value, ref int budget, bool runtime, out bool data)
   {
+    data = false;
     var sub = value.Substring(1, value.Length - 2);
     if (!TryGetValuesFromGroup(sub, out var valuesFromGroup)) return null;
     List<string> resolved = [];
     foreach (var groupValue in valuesFromGroup)
     {
-      var result = Replace(groupValue, false, true, ref budget, true);
+      var result = Replace(groupValue, false, true, ref budget, true, out var resultData, runtime);
       if (result != null)
+      {
         resolved.Add(result);
+        data |= resultData;
+      }
     }
     return resolved.Count > 0 ? string.Join(",", resolved) : null;
   }

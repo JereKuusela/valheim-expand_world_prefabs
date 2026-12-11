@@ -57,10 +57,11 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
   public string Replace(string str, bool preventInjections, bool allValues)
   {
     var budget = -1;
-    return Replace(str, preventInjections, allValues, ref budget, false)!;
+    return Replace(str, preventInjections, allValues, ref budget, false, out _)!;
   }
-  private string? Replace(string str, bool preventInjections, bool allValues, ref int budget, bool groupMember)
+  private string? Replace(string str, bool preventInjections, bool allValues, ref int budget, bool groupMember, out bool data, bool runtimeTemplate = false)
   {
+    data = false;
     StringBuilder parts = new();
     int nesting = 0;
     var start = 0;
@@ -82,7 +83,8 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
         {
           var key = str.Substring(start, i - start + 1);
           var remaining = groupMember && budget < 0 ? ConditionGroupBudget : budget;
-          var resolved = ResolveFunctions(key, allValues, ref remaining, groupMember && start == 0 && i == str.Length - 1);
+          var resolved = ResolveFunctions(key, allValues, ref remaining, groupMember && start == 0 && i == str.Length - 1, runtimeTemplate, out var resultData);
+          data |= resultData;
           if (budget >= 0) budget = remaining;
           if (resolved == null) return null;
           // Server Devcommands mod supports running commands separated by ';'.
@@ -102,8 +104,10 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
 
     return parts.ToString();
   }
-  private string? ResolveFunctions(string str, bool allValues, ref int budget, bool requireResolution)
+  private string? ResolveFunctions(string str, bool allValues, ref int budget, bool requireResolution, bool runtimeTemplate, out bool data)
   {
+    data = false;
+    string? syntax = runtimeTemplate ? new string('\0', str.Length) : null;
     var emptyAt = -1;
     List<int>? insertedEquals = null;
     for (int i = 0; i < str.Length; i++)
@@ -118,15 +122,32 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
       if (budget > 0) --budget;
       var length = end - start + 1;
       var rawKey = str.Substring(start, length);
-      var resolved = GetFunctionValue(rawKey, start + 1, emptyAt, insertedEquals);
+      var runtime = syntax?.IndexOf('\0', start, length) >= 0;
+      var resolved = GetFunctionValue(rawKey, start + 1, emptyAt, insertedEquals, syntax, out var resultData);
       var expandedGroup = allValues && resolved == null;
-      resolved ??= expandedGroup ? ResolveConditionValue(rawKey, ref budget) : ResolveValue(rawKey);
+      if (expandedGroup)
+        resolved = ResolveConditionValue(rawKey, ref budget, runtime, out resultData);
+      else
+        resolved ??= ResolveValue(rawKey);
       if (resolved == null || resolved == rawKey) continue;
 
+      resultData |= runtime;
+      data |= resultData;
       emptyAt = string.IsNullOrWhiteSpace(resolved) ? start : -1;
       insertedEquals = TrackInsertedEquals(insertedEquals, start, end, resolved);
       if (start == 0 && end == str.Length - 1)
+      {
         requireResolution = false;
+        if (expandedGroup || resolved.IndexOf('<') < 0) return resolved;
+      }
+      // Keep the source of a function name separate from its expanded text.
+      if (resultData || syntax != null)
+      {
+        // An empty expansion can still join two pieces of a name.
+        var joined = resultData && resolved.Length == 0 && end + 1 < str.Length ? 1 : 0;
+        var source = resultData ? new string('\0', resolved.Length + joined) : resolved;
+        syntax = (syntax ?? str).Remove(start, length + joined).Insert(start, source);
+      }
       str = str.Remove(start, length);
       str = str.Insert(start, resolved);
       // Group members have already been resolved. Other replacements may contain functions.
@@ -155,21 +176,30 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
     }
     return positions;
   }
-  private string? GetFunctionValue(string rawKey, int keyStart, int emptyAt, List<int>? insertedEquals)
+  private string? GetFunctionValue(string rawKey, int keyStart, int emptyAt, List<int>? insertedEquals, string? syntax, out bool data)
   {
     var key = rawKey.Substring(1, rawKey.Length - 2);
     var keyDefault = Parse.Kvp(key, '=');
     var defaultValue = keyDefault.Value;
     var separator = keyStart + keyDefault.Key.Length;
     if (defaultValue.Length == 0 && emptyAt > separator && insertedEquals?.Contains(separator) != true)
-      return GetFunction(keyDefault.Key, "");
+      key = keyDefault.Key;
     // Ending with just '=' is probably a base64 encoded value.
-    if (defaultValue.All(c => c == '='))
+    else if (defaultValue.All(c => c == '='))
       defaultValue = "";
     else
       key = keyDefault.Key;
 
-    return GetFunction(key, defaultValue);
+    var arg = Parse.Kvp(key, Separator);
+    data = arg.Key is "par" or "rest" or "pname" or "pdata" or "string" or "load" or "key" or "globalkey" or "config" or "modconfig"
+      || key.Length == 4 && key.StartsWith("par", StringComparison.Ordinal) && key[3] is >= '0' and <= '9';
+    var literal = syntax?.IndexOf('\0', keyStart, key.Length + 1) ?? -1;
+    var runtimeBrackets = syntax != null && (syntax[keyStart - 1] == '\0' || syntax[keyStart + rawKey.Length - 2] == '\0');
+    if (literal < 0 && !runtimeBrackets)
+      return GetFunction(key, defaultValue);
+    if (!runtimeBrackets && arg.Value != "" && literal > keyStart + arg.Key.Length)
+      return GetFunctionWithArgument(arg.Key, arg.Value, defaultValue);
+    return GetGeneralFunction(key, defaultValue) ?? (arg.Value == "" ? null : GetReadOnlyValueFunction(arg.Key, arg.Value, defaultValue));
   }
 
   protected virtual string? GetFunction(string key, string defaultValue)
@@ -182,10 +212,12 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
     value = GetGeneralFunction(key, defaultValue);
     if (value != null) return value;
     var keyArg = Parse.Kvp(key, Separator);
-    if (keyArg.Value == "") return null;
-    key = keyArg.Key;
-    var arg = keyArg.Value;
+    return keyArg.Value == "" ? null : GetFunctionWithArgument(keyArg.Key, keyArg.Value, defaultValue);
+  }
 
+  private string? GetFunctionWithArgument(string key, string arg, string defaultValue)
+  {
+    string? value = null;
     ResolveApiValueFunction(key, arg, ref value);
     if (value != null) return value;
     value = ExecuteCodeWithValue(key, arg);
@@ -222,6 +254,16 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
     };
 
   protected virtual string? GetValueFunction(string key, string value, string defaultValue) =>
+    key switch
+    {
+      "save" => SetValue(value),
+      "save++" => IncrementStored(value, 1),
+      "save--" => IncrementStored(value, -1),
+      "clear" => RemoveValue(value),
+      _ => GetReadOnlyValueFunction(key, value, defaultValue),
+    };
+
+  private string? GetReadOnlyValueFunction(string key, string value, string defaultValue) =>
    key switch
    {
      "pokecount" => GetPokeCount(value, defaultValue),
@@ -296,10 +338,6 @@ public partial class Functions(string prefab, string[] args, Vector3 pos)
      "par" => Parse.TryInt(value, out var i) ? GetArg(i, defaultValue) : defaultValue,
      "rest" => Parse.TryInt(value, out var i) ? GetRest(i, defaultValue) : defaultValue,
      "load" => LoadStored(value, defaultValue),
-     "save" => SetValue(value),
-     "save++" => IncrementStored(value, 1),
-     "save--" => IncrementStored(value, -1),
-     "clear" => RemoveValue(value),
      "rank" => HandleRank(value, defaultValue),
      "small" => HandleSmall(value, defaultValue),
      "large" => HandleLarge(value, defaultValue),

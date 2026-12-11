@@ -2,6 +2,7 @@ using System;
 using System.Runtime.Serialization;
 using Data;
 using NUnit.Framework;
+using Service;
 
 namespace ExpandWorldPrefabs.Tests;
 
@@ -73,6 +74,27 @@ public class ConditionFunctionTests
     Group("testcollision", "<calci_3+4>");
     Assert.That(Evaluate("<calci_3+4> = 7"), Is.True);
     Assert.That(Evaluate("<testcollision> = 99"), Is.True);
+  }
+
+  [Test]
+  public void Evaluate_GroupChosenByDataCanOnlyRunReadOnlyFunctions()
+  {
+    const string key = "chatprobetestgroup";
+    var calls = 0;
+    Functions.ExecuteCode = function => function == "chatprobeobserve" ? (++calls).ToString() : null;
+    Group("chatprobegroup", "<add_2_4>", "<chatprobeobserve>");
+    DataStorage.SetValue(key, "chatprobegroup");
+    try
+    {
+      var functions = CreateFunctions();
+      Assert.That(functions.Replace("<<load_chatprobetestgroup>>", false, true), Is.EqualTo("6"));
+      Assert.That(calls, Is.Zero);
+      Assert.That(functions.Replace("<chatprobegroup>", false, true), Is.EqualTo("6,1"));
+    }
+    finally
+    {
+      DataStorage.SetValue(key, "");
+    }
   }
 
   [Test]

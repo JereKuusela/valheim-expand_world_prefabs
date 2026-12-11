@@ -78,6 +78,35 @@ public class DirectPokeConditionTests
   private void Add(PokeYaml yaml, Functions f) =>
     DelayedPoke.Add(new Poke(yaml), sender.m_uid, sender.m_position, Quaternion.identity, f);
 
+  [Test]
+  public void SayArgsReplaceBracketsAndPreserveSpacing()
+  {
+    Assert.That(HandleRPC.SayArgs("3 - 4  <draft> café"), Is.EqualTo(new[] { "3", "-", "4", "", "‹draft›", "café" }));
+  }
+
+  [Test]
+  public void ArgumentsCanSupplyValuesAndReadOnlyOperations()
+  {
+    var calls = 0;
+    Api.RegisterFunctionHandler("chatprobe_fixed", () => (++calls).ToString());
+    Api.RegisterValueFunctionHandler("chatprobe", value => "received " + value);
+    try
+    {
+      var context = new ObjectFunctions("Sender", ["event", "chatprobe", "fixed", "add"], sender);
+      Assert.That(context.Replace("<<par1>_<par2>>"), Is.EqualTo("<chatprobe_fixed>"));
+      Assert.That(context.Replace("<chatprobe<par9>_fixed>"), Is.EqualTo("<chatprobe_fixed>"));
+      Assert.That(context.Replace("<chatprobe_<par2>>"), Is.EqualTo("received fixed"));
+      Assert.That(context.Replace("<<par3>_2_4>"), Is.EqualTo("6"));
+      Assert.That(context.Replace("<chatprobe_fixed>"), Is.EqualTo("1"));
+      Assert.That(calls, Is.EqualTo(1));
+    }
+    finally
+    {
+      Api.UnregisterFunctionHandler("chatprobe");
+      Api.UnregisterFunctionHandler("chatprobe_fixed");
+    }
+  }
+
   [TestCase("target", "1 = 0", "0", false)]
   [TestCase("target", "1 = 0", "5", false)]
   [TestCase("target", "1 = 1", "5", true)]
