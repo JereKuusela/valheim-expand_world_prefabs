@@ -14,7 +14,10 @@ public class Filters(string[]? filters, string[]? bannedFilters, string? filterL
   {
     var limit = Limit?.Get(f);
     if (limit == null) return false;
-    var totalWeight = Values.Sum(v => v.Match(f, zdo));
+    double sum = 0;
+    foreach (var value in Values)
+      sum += value.Match(f, zdo);
+    var totalWeight = (float)sum;
     return limit <= totalWeight || Helper.Approx(totalWeight, limit.Value);
   }
 }
