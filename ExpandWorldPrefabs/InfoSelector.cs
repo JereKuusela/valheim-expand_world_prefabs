@@ -210,8 +210,14 @@ public class InfoSelector
   private static Rule? Randomize(Rule[] valid, Functions f)
   {
     if (valid.Length == 0) return null;
-    var weights = valid.Select(d => d.Weight?.Get(f) ?? 1f).ToArray();
-    if (valid.Length == 1 && weights[0] >= 1f) return valid[0];
+    if (valid.Length == 1)
+    {
+      var rule = valid[0];
+      var weight = rule.Weight?.Get(f) ?? 1f;
+      if (weight >= 1f) return rule;
+      return Random.Range(0f, Mathf.Max(1f, weight)) - weight <= 0f ? rule : null;
+    }
+    var weights = GetWeights(valid, f);
     var totalWeight = Mathf.Max(1f, weights.Sum());
     var random = Random.Range(0f, totalWeight);
     for (int i = 0; i < valid.Length; i++)
@@ -220,6 +226,9 @@ public class InfoSelector
       if (random <= 0f) return valid[i];
     }
     return null;
+
+    static float[] GetWeights(Rule[] rules, Functions context)
+      => rules.Select(d => d.Weight?.Get(context) ?? 1f).ToArray();
   }
   private static bool CheckArgs(Rule info, string[] args)
   {
