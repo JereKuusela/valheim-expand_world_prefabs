@@ -54,7 +54,7 @@ public class ServerSideDataSaveTests
     return zdo;
   }
 
-  private static byte[]? Serialize(ZDOID id) => (byte[]?)SerializeMethod.Invoke(null, [id]);
+  private static byte[]? Serialize(ZDOID id) => (byte[]?)SerializeMethod.Invoke(null, [id, new ZPackage()]);
 
   private static Dictionary<ZDOID, byte[]> Snapshot(ZDOID id) =>
     ServerSideData.BuildSaveSnapshot([Tuple.Create(default(ZoneSystem.ChunkIndex), new List<ZDO> { Zdo(id) })], out _);
@@ -169,6 +169,7 @@ public class ServerSideDataSaveTests
     var ignored = NewId();
     var empty = NewId();
     Ints[normal] = new() { [21] = 7 };
+    Strings[normal] = new() { [22] = new string('é', 256) };
     Ints[portal] = new() { [21] = 8 };
     Ints[ignored] = new() { [21] = 9 };
     var normalZdo = Zdo(normal);
