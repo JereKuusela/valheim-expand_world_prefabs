@@ -41,7 +41,7 @@ public class InfoSelector
     var distance = Utils.LengthXZ(pos);
     var day = EnvMan.IsDay();
     var waterY = pos.y - ZoneSystem.instance.m_waterLevel;
-    var linq = data
+    var candidates = data
       .Where(d => CheckArgs(d, args))
       .Where(d => (d.Biomes & biome) == biome || d.AltBiomes != null)
       .Where(d => (d.BannedBiomes & biome) == 0)
@@ -63,7 +63,7 @@ public class InfoSelector
       .Where(d => !DataStorage.HasAnyKey(d.BannedKeys, f))
       .Where(d => d.Condition == null || d.Condition.Evaluate(f));
     // Minor optimization to resolve simpler checks first (not measured).
-    linq = [.. linq];
+    Rule[] linq = [.. candidates];
     if (linq.Any(d => d.AltBiomes != null || d.BannedAltBiomes != null))
     {
       var altBiomes = WorldGenerator.instance.GetBiomeSector(pos).AltBiomes;
@@ -151,8 +151,7 @@ public class InfoSelector
         (d.MinPaint == null || (d.MinPaint.Value.b <= paint.b && d.MinPaint.Value.g <= paint.g && d.MinPaint.Value.r <= paint.r && d.MinPaint.Value.a <= paint.a)) &&
         (d.MaxPaint == null || (d.MaxPaint.Value.b >= paint.b && d.MaxPaint.Value.g >= paint.g && d.MaxPaint.Value.r >= paint.r && d.MaxPaint.Value.a >= paint.a)))];
     }
-    Rule[] result = [.. linq];
-    return result.Length == 0 ? null : result;
+    return linq.Length == 0 ? null : linq;
   }
   private static bool CheckGroups(Rule d, string pid, long cid)
   {
