@@ -231,9 +231,17 @@ public class InfoSelector
 
   }
   internal static bool CheckBiomes(Rule data, Heightmap.Biome biome, List<AltBiome> altBiomes) =>
-    ((data.Biomes & biome) == biome || altBiomes.Any(alt => data.AltBiomes?.Contains(alt.m_name) == true))
+    ((data.Biomes & biome) == biome || HasAltBiome(data.AltBiomes, altBiomes))
     && (data.BannedBiomes & biome) == 0
-    && !altBiomes.Any(alt => data.BannedAltBiomes?.Contains(alt.m_name) == true);
+    && !HasAltBiome(data.BannedAltBiomes, altBiomes);
+
+  private static bool HasAltBiome(HashSet<string>? names, List<AltBiome> altBiomes)
+  {
+    if (names == null) return false;
+    foreach (var alt in altBiomes)
+      if (names.Contains(alt.m_name)) return true;
+    return false;
+  }
 
   private static string GetEnvironment(BiomeSector biome)
   {
