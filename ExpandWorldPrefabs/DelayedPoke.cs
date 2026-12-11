@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Data;
 using UnityEngine;
 namespace ExpandWorld.Prefab;
@@ -59,11 +58,11 @@ public class DelayedPoke
       var random = poke.Random?.GetBool(f) == true;
       var limit = poke.Limit?.Get(f) ?? 0;
       var connectedZdos = connected ? new HashSet<ZDOID>(SupportAttach.GetConnnected(zdo)) : null;
-      var zdos = ObjectsFiltering.GetNearby(limit, poke.Filter, pos, rot, f, zdo, random, connectedZdos).ToList();
-      if (zdos.Count == 0) return;
-      f.SetPokeTargets(poke.Slot, zdos);
+      var zdos = ObjectsFiltering.GetNearby(limit, poke.Filter, pos, rot, f, zdo, random, connectedZdos);
+      if (zdos.Length == 0) return;
+      f.SetPokeTargets(poke.Slot, [.. zdos]);
       var args = poke.GetArgs(f);
-      Add(delay, [.. zdos], args);
+      Add(delay, zdos, args);
       return;
     }
     var self = poke.Filter.AllowSelf(f);
