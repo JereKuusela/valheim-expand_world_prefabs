@@ -79,7 +79,7 @@ public class Helper
     if (wild[0] == '*')
       return str.EndsWith(wild.Substring(1), StringComparison.OrdinalIgnoreCase);
     if (wild[wild.Length - 1] == '*')
-      return str.StartsWith(wild.Substring(0, wild.Length - 1), StringComparison.OrdinalIgnoreCase);
+      return str.Length >= wild.Length - 1 && string.Compare(str, 0, wild, 0, wild.Length - 1, StringComparison.OrdinalIgnoreCase) == 0;
     var wildIndex = wild.IndexOf('*');
     if (wildIndex > 0 && wildIndex < wild.Length - 1)
     {
