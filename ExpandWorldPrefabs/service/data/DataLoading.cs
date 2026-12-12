@@ -37,11 +37,10 @@ public class DataLoading
     Log.Warning($"Data entry not found: {name}");
     return null;
   }
-  public static DataEntry? Get(int hash) => Data.ContainsKey(hash) ? Data[hash] : null;
+  public static DataEntry? Get(int hash) => Data.TryGetValue(hash, out var entry) ? entry : null;
   public static bool TryGet(int hash, out DataEntry? entry)
   {
-    entry = Data.ContainsKey(hash) ? Data[hash] : null;
-    return entry != null;
+    return Data.TryGetValue(hash, out entry) && entry != null;
   }
 
   public static void LoadFromFiles(List<string> files, Dictionary<string, List<DataYaml>> fileEntries)
