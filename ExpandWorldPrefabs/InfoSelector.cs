@@ -69,17 +69,31 @@ public class InfoSelector
       var altBiomes = WorldGenerator.instance.GetBiomeSector(pos).AltBiomes;
       linq = [.. linq.Where(d => CheckBiomes(d, biome, altBiomes))];
     }
-    var checkEnvironments = linq.Any(d => d.Environments.Count > 0) || linq.Any(d => d.BannedEnvironments.Count > 0);
-    var checkEvents = linq.Any(d => d.Events.Count > 0);
-    var checkObjects = linq.Any(d => d.Objects != null);
-    var checkBannedObjects = linq.Any(d => d.BannedObjects != null);
-    var checkLocations = linq.Any(d => d.Locations != null || d.BannedLocations != null);
-    var checkPlayerEvents = linq.Any(d => d.PlayerEvents != null || d.BannedPlayerEvents != null);
-    var checkGroups = linq.Any(d => d.Groups != null || d.BannedGroups != null);
-    var checkFilters = linq.Any(d => d.Filters != null);
-    var checkPaint = linq.Any(d => d.MinPaint != null || d.MaxPaint != null);
-    var checkTerrainHeight = linq.Any(d => d.MinTerrainHeight != null || d.MaxTerrainHeight != null);
-    var checkAdmin = linq.Any(d => d.Admin != null);
+    var checkEnvironments = false;
+    var checkEvents = false;
+    var checkObjects = false;
+    var checkBannedObjects = false;
+    var checkLocations = false;
+    var checkPlayerEvents = false;
+    var checkGroups = false;
+    var checkFilters = false;
+    var checkPaint = false;
+    var checkTerrainHeight = false;
+    var checkAdmin = false;
+    foreach (var d in linq)
+    {
+      checkEnvironments |= d.Environments.Count > 0 || d.BannedEnvironments.Count > 0;
+      checkEvents |= d.Events.Count > 0;
+      checkObjects |= d.Objects != null;
+      checkBannedObjects |= d.BannedObjects != null;
+      checkLocations |= d.Locations != null || d.BannedLocations != null;
+      checkPlayerEvents |= d.PlayerEvents != null || d.BannedPlayerEvents != null;
+      checkGroups |= d.Groups != null || d.BannedGroups != null;
+      checkFilters |= d.Filters != null;
+      checkPaint |= d.MinPaint != null || d.MaxPaint != null;
+      checkTerrainHeight |= d.MinTerrainHeight != null || d.MaxTerrainHeight != null;
+      checkAdmin |= d.Admin != null;
+    }
     if (checkTerrainHeight)
     {
       var height = WorldGenerator.instance.GetHeight(pos.x, pos.z);
