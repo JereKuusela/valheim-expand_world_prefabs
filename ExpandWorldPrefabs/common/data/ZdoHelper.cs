@@ -87,14 +87,16 @@ public static partial class ZdoHelper
     if (prefab == null) return null;
     var component = FindComponent(prefab, kvp.Key);
     if (component == null) return null;
-    var fields = kvp.Value.Split('.');
-    object result = component;
-    foreach (var field in fields)
+    object? result = component;
+    if (kvp.Value.IndexOf('.') < 0)
+      result = component.GetType().GetField(kvp.Value)?.GetValue(component);
+    else
     {
-      var fieldInfo = result.GetType().GetField(field);
-      if (fieldInfo == null) return null;
-      result = fieldInfo.GetValue(result);
-      if (result == null) return null;
+      foreach (var field in kvp.Value.Split('.'))
+      {
+        result = result.GetType().GetField(field)?.GetValue(result);
+        if (result == null) return null;
+      }
     }
     if (result is GameObject go) return go.name;
     if (result is ItemDrop itemDrop) return itemDrop.gameObject.name;
