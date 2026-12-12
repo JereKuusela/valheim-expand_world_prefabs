@@ -72,6 +72,9 @@ public class Object
   public int Weight;
   public bool IncludeSelf;
 
+  internal void Roll(Functions f, ZDO zdo)
+    => Roll(f, zdo.m_position, OffsetValue == null ? default : zdo.GetRotation());
+
   public void Roll(Functions f, Vector3 pos, Quaternion rot)
   {
     MinDistance = MinDistanceValue?.Get(f);

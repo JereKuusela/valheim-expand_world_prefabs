@@ -68,7 +68,7 @@ public class ObjectsFiltering
   public static bool HasNearby(IRangeIntValue? limit, Object[] objects, ZDO zdo, Functions f)
   {
     if (objects.Length == 0) return true;
-    foreach (var o in objects) o.Roll(f, zdo.m_position, zdo.GetRotation());
+    foreach (var o in objects) o.Roll(f, zdo);
     var l = limit?.Get(f);
     var maxRadius = objects.Max(o => o.MaxDistance);
     if (maxRadius > 10000)
@@ -88,7 +88,7 @@ public class ObjectsFiltering
   public static bool HasNotNearby(IRangeIntValue? limit, Object[] objects, ZDO zdo, Functions f)
   {
     if (objects.Length == 0) return true;
-    foreach (var o in objects) o.Roll(f, zdo.m_position, zdo.GetRotation());
+    foreach (var o in objects) o.Roll(f, zdo);
     var l = limit?.Get(f);
     // Match the broad-search strategy used by HasNearby and GetNearby.
     // Large absence checks must not enumerate a square of empty sectors.
@@ -111,7 +111,7 @@ public class ObjectsFiltering
     Dictionary<int, Dictionary<string, int>> counts = [];
     totals = [];
     if (objects.Length == 0) return counts;
-    foreach (var o in objects) o.Roll(f, zdo.m_position, zdo.GetRotation());
+    foreach (var o in objects) o.Roll(f, zdo);
     var maxRadius = objects.Max(o => o.MaxDistance);
     IEnumerable<ZDO> candidates = maxRadius > 10000
       ? ZDOMan.instance.m_objectsByID.Values
