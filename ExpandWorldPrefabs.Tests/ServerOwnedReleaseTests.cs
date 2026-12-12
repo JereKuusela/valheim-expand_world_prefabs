@@ -90,7 +90,7 @@ public class ServerOwnedReleaseTests
     if (withPayload)
     {
       Ints[zdo.m_uid] = new() { [OtherKey] = 37 };
-      WriteSyncedPayload(zdo, (byte[])Serialize.Invoke(null, [zdo.m_uid])!);
+      WriteSyncedPayload(zdo, (byte[])Serialize.Invoke(null, [zdo.m_uid, new ZPackage()])!);
       Ints.Remove(zdo.m_uid);
     }
     WriteSyncedInt(zdo, marker, 1);
@@ -116,7 +116,7 @@ public class ServerOwnedReleaseTests
     var zdo = NewZdo();
     var marker = ZdoHelper.Hash(markerName);
     Ints[zdo.m_uid] = new() { [marker] = 0 };
-    WriteSyncedPayload(zdo, (byte[])Serialize.Invoke(null, [zdo.m_uid])!);
+    WriteSyncedPayload(zdo, (byte[])Serialize.Invoke(null, [zdo.m_uid, new ZPackage()])!);
     Ints.Remove(zdo.m_uid);
     WriteSyncedInt(zdo, marker, 1);
 
@@ -208,7 +208,7 @@ public class ServerOwnedReleaseTests
     Ints[zdo.m_uid] = new() { [Marker] = 1, [OtherKey] = 37 };
     ServerOwned.Unmark(zdo);
 
-    var payload = (byte[]?)Serialize.Invoke(null, [zdo.m_uid]);
+    var payload = (byte[]?)Serialize.Invoke(null, [zdo.m_uid, new ZPackage()]);
     Assert.That(payload, Is.Not.Null.And.Not.Empty);
     var pkg = new ZPackage(payload!);
     var header = (ushort)pkg.ReadInt();
@@ -220,7 +220,7 @@ public class ServerOwnedReleaseTests
 
     // With no other server-side keys, removing ownership leaves no payload.
     Ints[zdo.m_uid].Remove(OtherKey);
-    Assert.That(Serialize.Invoke(null, [zdo.m_uid]), Is.Null);
+    Assert.That(Serialize.Invoke(null, [zdo.m_uid, new ZPackage()]), Is.Null);
   }
 
   [Test]
@@ -230,7 +230,7 @@ public class ServerOwnedReleaseTests
     Ints[zdo.m_uid] = new() { [Marker] = 1, [OtherKey] = 37 };
     WriteSyncedInt(zdo, Marker, 1);
     ServerOwned.Unmark(zdo);
-    var payload = (byte[]?)Serialize.Invoke(null, [zdo.m_uid]);
+    var payload = (byte[]?)Serialize.Invoke(null, [zdo.m_uid, new ZPackage()]);
     Assert.That(payload, Is.Not.Null.And.Not.Empty);
 
     Ints.Remove(zdo.m_uid); // Model a freshly loaded server-side dictionary.

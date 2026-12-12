@@ -142,6 +142,7 @@ public static class ServerSideData
     ];
 
     Dictionary<ZDOID, byte[]> snapshot = [];
+    ZPackage pkg = new();
     foreach (var chunk in chunks)
     {
       foreach (var zdo in chunk.Item2)
@@ -149,7 +150,7 @@ public static class ServerSideData
         var id = zdo.m_uid;
         if (!skipped.Remove(id))
           continue;
-        var payload = Serialize(id);
+        var payload = Serialize(id, pkg);
         if (payload != null && payload.Length > 0)
           snapshot.Add(id, payload);
       }
@@ -208,7 +209,7 @@ public static class ServerSideData
     Destroyed?.Invoke(uid);
   }
 
-  private static byte[]? Serialize(ZDOID uid)
+  private static byte[]? Serialize(ZDOID uid, ZPackage pkg)
   {
     Strings.TryGetValue(uid, out var strings);
     Floats.TryGetValue(uid, out var floats);
@@ -231,7 +232,7 @@ public static class ServerSideData
       return null;
 
     var header = (ushort)(flags | (CurrentVersion << VersionShift));
-    ZPackage pkg = new();
+    pkg.Clear();
     pkg.Write((int)header);
 
     if ((flags & FlagFloats) != 0)
