@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 using Data;
-using System.Linq;
 using Service;
 
 namespace ExpandWorld.Prefab;
@@ -83,8 +82,16 @@ public class SupportAttach
     }
   }
 
-  public static List<ZDOID> GetConnnected(ZDOID uid) =>
-    [.. ZDOExtraData.s_connections.Where(pair => pair.Value != null && pair.Value.m_target == uid).Select(pair => pair.Key)];
+  public static List<ZDOID> GetConnnected(ZDOID uid)
+  {
+    List<ZDOID> result = [];
+    foreach (var pair in ZDOExtraData.s_connections)
+    {
+      if (pair.Value != null && pair.Value.m_target == uid)
+        result.Add(pair.Key);
+    }
+    return result;
+  }
 
 
 
