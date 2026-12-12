@@ -360,14 +360,12 @@ public static class Parse
   {
     if (string.IsNullOrWhiteSpace(arg)) return ZDOID.None;
     var normalized = arg.Trim().Trim('(', ')', '[', ']', '{', '}');
-    var split = normalized.Split([':', ','], StringSplitOptions.RemoveEmptyEntries)
-      .Select(value => value.Trim())
-      .ToArray();
+    var split = normalized.Split([':', ','], StringSplitOptions.RemoveEmptyEntries);
     if (split.Length < 2)
     {
       split = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     }
-    if (split.Length < 2 || !long.TryParse(split[0], out var owner) || !uint.TryParse(split[1], out var id))
+    if (split.Length < 2 || !long.TryParse(split[0].Trim(), out var owner) || !uint.TryParse(split[1].Trim(), out var id))
       return ZDOID.None;
     return new ZDOID(owner, id);
   }
