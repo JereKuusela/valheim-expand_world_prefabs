@@ -96,10 +96,11 @@ public class Object
     if (!IncludeSelf && zdo.m_uid == self) return false;
     if (HasPrefabFilter && PrefabsValue.Match(f, zdo.GetPrefab()) != true) return false;
     if (ExcludedPrefabsValue?.Match(f, zdo.GetPrefab()) == true) return false;
-    var d = Utils.DistanceXZ(CachedPosition, zdo.GetPosition());
+    var position = zdo.GetPosition();
+    var d = Utils.DistanceXZ(CachedPosition, position);
     if (MinDistance != null && d < MinDistance) return false;
     if (d > MaxDistance) return false;
-    var dy = Mathf.Abs(CachedPosition.y - zdo.GetPosition().y);
+    var dy = Mathf.Abs(CachedPosition.y - position.y);
     if (MinHeight != null && dy < MinHeight) return false;
     if (MaxHeight != null && dy > MaxHeight) return false;
     if (!MatchesCondition(f)) return false;
