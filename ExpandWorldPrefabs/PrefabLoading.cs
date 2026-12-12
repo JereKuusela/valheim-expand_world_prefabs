@@ -23,6 +23,7 @@ public class Loading
     {
       RuleLog.Configure([]);
       Log.Warning($"Failed to load any prefab data.");
+      InfoManager.Patch();
       return;
     }
     Log.Info($"Loaded {data.Count} prefab rules.");
