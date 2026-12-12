@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
 using Common;
 using Data;
 
@@ -27,35 +26,45 @@ public class Poke(PokeYaml data)
 
   public string[] GetArgs(Functions f)
   {
-    if (Parameters != null)
-      return [.. Parameters.Select(f.Replace)];
-    else
-    {
-      var pokeParameter = f.Replace(Parameter ?? "");
-      if (Evaluate?.GetBool(f) != false)
-        pokeParameter = PokeEvaluate(pokeParameter);
-      return pokeParameter.Split(' ');
-    }
+    if (Parameters == null)
+      return SplitArgs(f.Replace(Parameter ?? ""), Evaluate?.GetBool(f) != false);
+    if (Parameters.Length == 0) return [];
+    var args = new string[Parameters.Length];
+    for (var i = 0; i < args.Length; ++i)
+      args[i] = f.Replace(Parameters[i]);
+    return args;
   }
 
 
   public static string PokeEvaluate(string str)
   {
-    var expressions = str.Split(' ').ToArray();
+    var expressions = str.Split(' ');
+    return EvaluateExpressions(expressions) ? string.Join(" ", expressions) : str;
+  }
+
+  internal static string[] SplitArgs(string str, bool evaluate = true)
+  {
+    var expressions = str.Split(' ');
+    if (evaluate) EvaluateExpressions(expressions);
+    return expressions;
+  }
+
+  private static bool EvaluateExpressions(string[] expressions)
+  {
     bool changed = false;
     for (var i = 0; i < expressions.Length; ++i)
     {
       var expression = expressions[i];
       if (expression.Length == 0) continue;
       // Single negative number would get handled as expression.
-      var sub = expression.Substring(1);
-      if (!sub.Contains('*') && !sub.Contains('/') && !sub.Contains('+') && !sub.Contains('-')) continue;
+      if (expression.IndexOf('*', 1) < 0 && expression.IndexOf('/', 1) < 0 &&
+        expression.IndexOf('+', 1) < 0 && expression.IndexOf('-', 1) < 0) continue;
       changed = true;
       var value = Calculator.EvaluateFloat(expression);
       if (value.HasValue)
         expressions[i] = value.Value.ToString("0.#####", NumberFormatInfo.InvariantInfo);
     }
-    return changed ? string.Join(" ", expressions) : str;
+    return changed;
   }
 }
 
