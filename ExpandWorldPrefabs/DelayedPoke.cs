@@ -77,7 +77,8 @@ public class DelayedPoke
         targets.Add(target.Value);
       if (connected)
         targets.UnionWith(SupportAttach.GetConnnected(zdo));
-      if (targets.Count == 0 || !poke.Filter.MatchesCondition(f)) return;
+      targets.RemoveWhere(id => !poke.Filter.MatchesCondition(id, f));
+      if (targets.Count == 0) return;
       f.SetPokeTargets(poke.Slot, [.. targets]);
       var args = poke.GetArgs(f);
       Add(delay, [.. targets], args);

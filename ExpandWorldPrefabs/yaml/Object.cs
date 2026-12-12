@@ -102,13 +102,16 @@ public class Object
     var dy = Mathf.Abs(CachedPosition.y - zdo.GetPosition().y);
     if (MinHeight != null && dy < MinHeight) return false;
     if (MaxHeight != null && dy > MaxHeight) return false;
-    if (!MatchesCondition(f)) return false;
+    if (!MatchesCondition(zdo, f)) return false;
 
     if (filters == null) return true;
     return filters.Match(f, zdo);
   }
 
-  internal bool MatchesCondition(Functions f) => Condition == null || Condition.Evaluate(f);
+  internal bool MatchesCondition(ZDO zdo, Functions f) => Condition == null || Condition.Evaluate(f.ForCandidate(zdo));
+
+  internal bool MatchesCondition(ZDOID id, Functions f) =>
+    Condition == null || (ZDOMan.instance.GetZDO(id) is { } candidate && MatchesCondition(candidate, f));
 
   public bool AllowSelf(Functions f) => IncludeSelfValue?.GetBool(f) == true;
 }
