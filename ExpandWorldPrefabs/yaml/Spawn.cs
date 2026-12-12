@@ -22,6 +22,8 @@ public class SpawnYaml
   [DefaultValue(null)]
   public DataField? data;
   [DefaultValue(null)]
+  public bool? inheritData;
+  [DefaultValue(null)]
   public string? delay;
   [DefaultValue(null)]
   public string? removeDelay;
@@ -103,6 +105,7 @@ public class Spawn
   public readonly IBoolValue? Snap;
   public readonly IQuaternionValue? Rot;
   public readonly IStringValue? Data;
+  public readonly bool InheritData;
   public readonly IFloatValue? Delay;
   public readonly IFloatValue? RemoveDelay;
   public readonly IFloatValue? BlueprintVerticalDelay;
@@ -128,6 +131,7 @@ public class Spawn
     Snap = data.snap == null ? null : DataValue.Bool(data.snap);
     Rot = data.rot != null ? DataValue.Quaternion(data.rot) : data.rotation != null ? DataValue.Quaternion(data.rotation) : null;
     Data = data.data?.Name == null ? null : DataValue.String(data.data.Name);
+    InheritData = data.inheritData ?? true;
     Delay = data.delay == null ? delay == null ? null : new ConstantFloatValue(delay.Value) : DataValue.Float(data.delay);
     RemoveDelay = data.removeDelay == null ? null : DataValue.Float(data.removeDelay);
     BlueprintVerticalDelay = data.blueprintVerticalDelay == null ? null : DataValue.Float(data.blueprintVerticalDelay);

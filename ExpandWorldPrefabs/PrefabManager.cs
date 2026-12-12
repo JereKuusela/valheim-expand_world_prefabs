@@ -222,10 +222,10 @@ public class Manager
 
     var weightedSpawn = info.GetWeightedSpawn(f);
     if (weightedSpawn != null)
-      DelayedSpawn.Add(weightedSpawn, zdo, customData, f);
+      DelayedSpawn.Add(weightedSpawn, zdo, weightedSpawn.InheritData ? customData : null, f);
     if (info.Spawns != null)
       foreach (var p in info.Spawns)
-        DelayedSpawn.Add(p, zdo, customData, f);
+        DelayedSpawn.Add(p, zdo, p.InheritData ? customData : null, f);
 
     var weightedSwap = info.GetWeightedSwap(f);
     if (info.Swaps == null && info.WeightedSwaps == null && !regenerateOriginal) return;

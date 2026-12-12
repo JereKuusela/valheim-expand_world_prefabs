@@ -385,6 +385,7 @@ See object filtering [examples](examples_object_filtering.md).
     - Three possible formats: `name` of existing data entry, full data entry or shorthand `type, key, value`.
     - Existing data entry can be in any file.
     - Shorthand can only be used to set a single value.
+  - inheritData (default: `true`): Whether a regular or weighted `spawn` also applies the rule's `data`.
   - pos: Position offset in `x, z, y` from the original object.
     - Polar format `distance, angle, y` is supported when angle ends with `deg` or `rad`.
   - snap: If true, the spawned object is snapped to the original terrain height.
