@@ -6,6 +6,16 @@ namespace Data;
 
 public class DataHelper
 {
+  public static DataEntry? Merge(DataEntry? first, DataEntry? second)
+  {
+    if (first == null) return second;
+    if (second == null) return first;
+    DataEntry result = new();
+    result.Load(first);
+    result.Load(second);
+    return result;
+  }
+
   public static DataEntry? Merge(params DataEntry?[] datas)
   {
     var nonNull = datas.Where(d => d != null).ToArray();
