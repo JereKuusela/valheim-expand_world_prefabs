@@ -93,10 +93,14 @@ public class Helper
       var range = Parse.LongRange(wild);
       return range.Min <= l && l <= range.Max;
     }*/
-    if (Parse.TryFloat(str, out var f) && (Parse.TryFloat(wild, out var _) || wild.Contains(";")))
+    if (Parse.TryFloat(str, out var f))
     {
-      var range = Parse.FloatRange(wild);
-      return ApproxBetween(f, range.Min, range.Max);
+      if (Parse.TryFloat(wild, out var number)) return ApproxBetween(f, number, number);
+      if (wild.Contains(";"))
+      {
+        var range = Parse.FloatRange(wild);
+        return ApproxBetween(f, range.Min, range.Max);
+      }
     }
     return str.Equals(wild, StringComparison.OrdinalIgnoreCase);
   }
