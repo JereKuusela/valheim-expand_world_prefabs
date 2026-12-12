@@ -37,14 +37,17 @@ public class InfoSelector
   private static Rule[]? SelectInfos(List<Rule> data, Vector3 pos, ZDO zdo, string[] args, Functions f)
   {
     if (data.Count == 0) return null;
-    var biome = WorldGenerator.instance.GetBiome(pos);
     var distance = Utils.LengthXZ(pos);
     var day = EnvMan.IsDay();
     var waterY = pos.y - ZoneSystem.instance.m_waterLevel;
+    Heightmap.Biome? biome = null;
     var candidates = data
-      .Where(d => CheckArgs(d, args))
-      .Where(d => (d.Biomes & biome) == biome || d.AltBiomes != null)
-      .Where(d => (d.BannedBiomes & biome) == 0)
+      .Where(d =>
+      {
+        if (!CheckArgs(d, args)) return false;
+        var current = biome ??= WorldGenerator.instance.GetBiome(pos);
+        return ((d.Biomes & current) == current || d.AltBiomes != null) && (d.BannedBiomes & current) == 0;
+      })
       .Where(d => d.Day?.GetBool(f) != false || !day)
       .Where(d => d.Night?.GetBool(f) != false || day)
       .Where(d => d.MinDistance == null || !d.MinDistance.TryGet(f, out var v) || v < distance)
@@ -64,10 +67,11 @@ public class InfoSelector
       .Where(d => d.Condition == null || d.Condition.Evaluate(f));
     // Minor optimization to resolve simpler checks first (not measured).
     Rule[] linq = [.. candidates];
+    if (biome is not { } matchedBiome) return null;
     if (linq.Any(d => d.AltBiomes != null || d.BannedAltBiomes != null))
     {
       var altBiomes = WorldGenerator.instance.GetBiomeSector(pos).AltBiomes;
-      linq = [.. linq.Where(d => CheckBiomes(d, biome, altBiomes))];
+      linq = [.. linq.Where(d => CheckBiomes(d, matchedBiome, altBiomes))];
     }
     var checkEnvironments = false;
     var checkEvents = false;
@@ -160,7 +164,7 @@ public class InfoSelector
     }
     if (checkPaint)
     {
-      var paint = Paint.GetPaint(pos, biome);
+      var paint = Paint.GetPaint(pos, matchedBiome);
       linq = [.. linq.Where(d =>
         (d.MinPaint == null || (d.MinPaint.Value.b <= paint.b && d.MinPaint.Value.g <= paint.g && d.MinPaint.Value.r <= paint.r && d.MinPaint.Value.a <= paint.a)) &&
         (d.MaxPaint == null || (d.MaxPaint.Value.b >= paint.b && d.MaxPaint.Value.g >= paint.g && d.MaxPaint.Value.r >= paint.r && d.MaxPaint.Value.a >= paint.a)))];
