@@ -329,7 +329,7 @@ public class ServerSideDataSaveTests
   }
 
   [Test]
-  public void ServerOnlyBytes_UseContentEqualityAndCopyCallerOwnedBuffers()
+  public void ServerOnlyBytes_UseContentEqualityAndRespectBufferOwnership()
   {
     var id = NewId();
     var zdo = Zdo(id);
@@ -341,5 +341,10 @@ public class ServerSideDataSaveTests
     Assert.That(ServerSideData.Set(Bytes, zdo, 41, new byte[] { 1, 2 }), Is.False);
     Assert.That(ServerSideData.Set(Bytes, zdo, 41, input), Is.True);
     Assert.That(ServerSideData.Set(Bytes, zdo, 41, input), Is.False);
+
+    var owned = new byte[] { 3, 4 };
+    ServerSideData.SetOwnedBytes(zdo, 41, owned);
+    ServerSideData.SetOwnedBytes(zdo, 41, [3, 4]);
+    Assert.That(Bytes[id][41], Is.SameAs(owned));
   }
 }
