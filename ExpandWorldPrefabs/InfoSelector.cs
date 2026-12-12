@@ -83,7 +83,7 @@ public class InfoSelector
     foreach (var d in linq)
     {
       checkEnvironments |= d.Environments.Count > 0 || d.BannedEnvironments.Count > 0;
-      checkEvents |= d.Events.Count > 0;
+      checkEvents |= d.EventDistance != 0f;
       checkObjects |= d.Objects != null;
       checkBannedObjects |= d.BannedObjects != null;
       checkLocations |= d.Locations != null || d.BannedLocations != null;
