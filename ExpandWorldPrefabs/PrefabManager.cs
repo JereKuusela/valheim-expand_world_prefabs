@@ -349,6 +349,7 @@ public class Manager
   }
   public static void Poke(Rule info, ZDO zdo, Functions f)
   {
+    if (info.Pokes == null && info.WeightedPokes == null && info.LegacyPokes == null) return;
     var pos = zdo.m_position;
     var rot = zdo.GetRotation();
     if (info.LegacyPokes != null)
