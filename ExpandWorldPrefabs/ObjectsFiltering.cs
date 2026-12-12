@@ -184,7 +184,7 @@ public class ObjectsFiltering
   {
     if (objects.Length == 1) return GetSectorIndices(objects[0]);
     List<List<ZDO>> zdoLists = [];
-    HashSet<ZoneSystem.SectorIndex> handled = [];
+    HashSet<uint> handled = [];
     foreach (var o in objects)
       GetSectorIndices(o, zdoLists, handled);
     return zdoLists;
@@ -193,24 +193,31 @@ public class ObjectsFiltering
   private static List<List<ZDO>> GetSectorIndices(Object objects)
   {
     List<List<ZDO>> zdoLists = [];
-    GetSectorIndices(objects, zdoLists, null);
+    GetSectorIndices(objects, zdoLists);
     return zdoLists;
   }
 
-  private static void GetSectorIndices(Object o, List<List<ZDO>> zdoLists, HashSet<ZoneSystem.SectorIndex>? handled)
+  private static void GetSectorIndices(Object o, List<List<ZDO>> zdoLists, HashSet<uint>? handled = null)
   {
     float radius = o.MaxDistance;
     var corner1 = ZoneSystem.GetZone(o.CachedPosition + new Vector3(-radius, 0, -radius));
     var corner2 = ZoneSystem.GetZone(o.CachedPosition + new Vector3(radius, 0, radius));
     var zm = ZDOMan.instance;
-    if (handled == null && (corner1.x != corner2.x || corner1.y != corner2.y))
-      handled = [];
-    for (var x = corner1.x; x <= corner2.x; x++)
+    var visitedFallbackSector = false;
+    for (var x = (int)corner1.x; x <= corner2.x; x++)
     {
-      for (var y = corner1.y; y <= corner2.y; y++)
+      for (var y = (int)corner1.y; y <= corner2.y; y++)
       {
-        var sector = ZoneSystem.SectorToIndex(new Vector2s(x, y));
-        if (handled != null && !handled.Add(sector)) continue;
+        var sector = ZoneSystem.SectorToIndex(x, y);
+        if (handled != null)
+        {
+          if (!handled.Add(sector.Sector)) continue;
+        }
+        else if (sector.Sector == 0)
+        {
+          if (visitedFallbackSector) continue;
+          visitedFallbackSector = true;
+        }
         var list = zm.m_objectsBySector[sector.Sector];
         if (list != null)
           zdoLists.Add(list);

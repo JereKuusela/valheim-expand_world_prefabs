@@ -123,6 +123,27 @@ public class ObjectConditionContextTests
   private ZDOID[] Select(string condition, Functions? context = null) =>
     ObjectsFiltering.GetNearby(0, Filter(condition), S.m_position, Quaternion.identity, context ?? f, S.m_uid, false);
 
+  [TestCase(100f, "3", false, false)]
+  [TestCase(100f, "20", false, false)]
+  [TestCase(-16500f, "90", false, true)]
+  [TestCase(-16500f, "90", true, true)]
+  public void NearbyVisitsRegularAndPortalBucketsOnce(float x, string radius, bool overlappingFilters, bool fallback)
+  {
+    var pos = new Vector3(x, 0, 0);
+    A.m_position = B.m_position = pos;
+    var sector = ZoneSystem.SectorToIndex(ZoneSystem.GetZone(pos));
+    Assert.That(sector.Sector == 0, Is.EqualTo(fallback));
+    var sectors = new List<ZDO>[512 * 512];
+    sectors[sector.Sector] = [A];
+    typeof(ZDOMan).GetField("m_objectsBySector", Instance)!.SetValue(ZDOMan.instance, sectors);
+    typeof(ZDOMan).GetField("m_portalObjects", Instance)!.SetValue(ZDOMan.instance,
+      new Dictionary<ZoneSystem.SectorIndex, List<ZDO>> { [sector] = [B] });
+    var filter = new FilterObject(new ObjectYaml { maxDistance = radius });
+    FilterObject[] filters = overlappingFilters ? [filter, new(new ObjectYaml { maxDistance = radius })] : [filter];
+
+    Assert.That(ObjectsFiltering.GetNearby(0, filters, pos, Quaternion.identity, f, null, false), Is.EqualTo(new[] { A.m_uid, B.m_uid }));
+  }
+
   [Test]
   public void NearbySelectsOnlyMatchingCandidate()
   {
