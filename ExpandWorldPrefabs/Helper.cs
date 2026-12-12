@@ -64,7 +64,7 @@ public class Helper
     if (wild == "*")
       return true;
     // Could be optimized when data is parsed to see if it's array, wild or range.
-    var split = Parse.Split(wild);
+    string[] split = wild.IndexOf(',') < 0 ? [] : Parse.Split(wild);
     if (split.Length > 1)
     {
       foreach (var s in split)
