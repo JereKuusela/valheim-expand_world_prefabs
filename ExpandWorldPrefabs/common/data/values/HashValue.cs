@@ -6,6 +6,11 @@ namespace Data;
 
 public class HashValue(string[] values) : DynamicValue(values), IHashValue
 {
+  private readonly int[]? LiteralHashes = values.Length > 1 &&
+    values.All(v => !string.IsNullOrEmpty(v) && v.IndexOf('<') < 0 && !Wildcard.IsPattern(v))
+      ? values.Select(v => v.GetStableHashCode()).ToArray()
+      : null;
+
   public int? Get(Functions f)
   {
     var value = GetValue(f);
@@ -14,6 +19,7 @@ public class HashValue(string[] values) : DynamicValue(values), IHashValue
   }
   public bool? Match(Functions f, int value)
   {
+    if (LiteralHashes != null) return System.Array.IndexOf(LiteralHashes, value) >= 0;
     var values = GetAllValues(f);
     if (values.Count == 0) return null;
     return values.Any(v => Wildcard.IsPattern(v) ? PrefabHelper.GetPrefabs(v, "").Contains(value) : v.GetStableHashCode() == value);
