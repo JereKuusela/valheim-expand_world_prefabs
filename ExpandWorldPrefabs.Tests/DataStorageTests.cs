@@ -43,6 +43,16 @@ public class DataStorageTests
   }
 
   [Test]
+  public void HasEveryKey_ExpandedContains_IgnoresKeyCase()
+  {
+    Functions.ExecuteCode = key => key == "testLane" ? "MiXeD" : null;
+    DataStorage.SetValue("test.mixed.one", "Ready");
+
+    Assert.That(DataStorage.HasEveryKey(["*<testLane>* Ready"], CreateParameters()), Is.True);
+    Assert.That(DataStorage.HasEveryKey(["*<testLane>* ready"], CreateParameters()), Is.False);
+  }
+
+  [Test]
   public void HasAnyKey_RangeWithoutStep_MatchesInclusiveRange()
   {
     DataStorage.SetValue("counter", "15");

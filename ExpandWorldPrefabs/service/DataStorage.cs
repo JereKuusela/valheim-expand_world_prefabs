@@ -94,7 +94,10 @@ public class DataStorage
     if (key == "*")
       return [.. Database.Keys];
     if (key[0] == '*' && key[key.Length - 1] == '*')
-      return [.. Database.Keys.Where(k => k.Contains(key.Substring(1, key.Length - 2)))];
+    {
+      var part = key.Substring(1, key.Length - 2).ToLowerInvariant();
+      return [.. Database.Keys.Where(k => k.Contains(part))];
+    }
     if (key[0] == '*')
       return [.. Database.Keys.Where(k => k.EndsWith(key.Substring(1), StringComparison.OrdinalIgnoreCase))];
     if (key[key.Length - 1] == '*')
