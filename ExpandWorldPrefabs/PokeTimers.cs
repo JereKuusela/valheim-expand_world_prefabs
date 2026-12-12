@@ -105,16 +105,17 @@ public static class PokeTimers
       var target = ZDOMan.instance.GetZDO(id);
       if (target != null && target.m_uid == id && target.Persistent)
       {
-        ByTarget.TryGetValue(id, out var entries);
-        ServerSideData.SetBytes(target, StorageHash, Encode(entries));
+        if (ByTarget.TryGetValue(id, out var entries))
+          ServerSideData.SetBytes(target, StorageHash, Encode(entries));
+        else
+          ServerSideData.RemoveBytes(target, StorageHash);
       }
     }
     Dirty.Clear();
   }
 
-  private static byte[] Encode(List<Entry>? entries)
+  private static byte[] Encode(List<Entry> entries)
   {
-    if (entries == null || entries.Count == 0) return [];
     ZPackage pkg = new();
     pkg.Write(Format); pkg.Write(entries.Count);
     foreach (var entry in entries)
