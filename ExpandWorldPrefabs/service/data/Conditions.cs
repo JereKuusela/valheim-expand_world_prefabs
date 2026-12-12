@@ -518,12 +518,13 @@ public static class Conditions
       };
     }
 
-    var leftNumber = double.TryParse(leftTrimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var leftValue);
-    var rightNumber = double.TryParse(rightTrimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var rightValue);
+    double leftValue = 0;
+    var bothNumbers = double.TryParse(rightTrimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var rightValue)
+      && double.TryParse(leftTrimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out leftValue);
 
     if (operatorType == TokenType.Equal || operatorType == TokenType.NotEqual)
     {
-      var equal = leftNumber && rightNumber
+      var equal = bothNumbers
         ? Math.Abs(leftValue - rightValue) <= NumericTolerance
         : Wildcard.IsPattern(rightTrimmed)
           ? Wildcard.Match(leftTrimmed, rightTrimmed, true)
@@ -531,7 +532,7 @@ public static class Conditions
       return operatorType == TokenType.Equal ? equal : !equal;
     }
 
-    if (!leftNumber || !rightNumber) return false;
+    if (!bothNumbers) return false;
 
     return operatorType switch
     {
