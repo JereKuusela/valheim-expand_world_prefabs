@@ -105,7 +105,7 @@ public class DelayedSpawn(double due, ZdoEntry zdoEntry, bool triggerRules, floa
     for (var i = 0; i < plan.Objects.Count; i++)
     {
       var obj = plan.Objects[i];
-      var objDelay = delay + extraDelays[i];
+      var objDelay = delay + (extraDelays?[i] ?? 0f);
       var prefab = obj.Prefab.GetStableHashCode();
       prefab = obj.Data?.GetPrefabOverride(f, prefab) ?? prefab;
       ZdoEntry zdoEntry = new(prefab, obj.Pos, obj.Rot.eulerAngles, originalZdo.GetOwner());
@@ -131,14 +131,14 @@ public class DelayedSpawn(double due, ZdoEntry zdoEntry, bool triggerRules, floa
   }
 
   // Extra per-object delay, normalized so the earliest object has no extra delay.
-  private static float[] GetBuildDelays(BlueprintPlan plan, Spawn spawn, Functions f, Vector3 pos, Quaternion rot)
+  private static float[]? GetBuildDelays(BlueprintPlan plan, Spawn spawn, Functions f, Vector3 pos, Quaternion rot)
   {
     var count = plan.Objects.Count;
-    var result = new float[count];
     var vertical = spawn.BlueprintVerticalDelay?.Get(f) ?? 0f;
     var horizontal = spawn.BlueprintHorizontalDelay?.Get(f) ?? 0f;
     var sector = spawn.BlueprintSectorDelay?.Get(f) ?? 0f;
-    if (count == 0 || (vertical == 0f && horizontal == 0f && sector == 0f)) return result;
+    if (count == 0 || (vertical == 0f && horizontal == 0f && sector == 0f)) return null;
+    var result = new float[count];
     var step = spawn.BlueprintDelayStep?.Get(f) ?? 0f;
     var inverse = Quaternion.Inverse(rot);
     var locals = new Vector3[count];
