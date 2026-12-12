@@ -163,13 +163,14 @@ public class HandleRPC
   }
   static readonly int SayHash = ZdoHelper.Hash("Say");
   static readonly ParameterInfo[] SayPars = AccessTools.Method(typeof(Talker), nameof(Talker.RPC_Say)).GetParameters();
+  private static string[] SayArgs(string text) => text.Replace('<', '‹').Replace('>', '›').Split(' ');
   private static bool Say(ZDO zdo, ZRoutedRpc.RoutedRPCData data)
   {
     var pars = ZNetView.Deserialize(data.m_senderPeerID, SayPars, data.m_parameters);
     data.m_parameters.SetPos(0);
     if (pars.Length < 4) return false;
     var text = (string)pars[3];
-    return Manager.Handle(ActionType.Say, text.Split(' '), zdo);
+    return Manager.Handle(ActionType.Say, SayArgs(text), zdo);
   }
   private static bool CancelSay(ZDO zdo, ZRoutedRpc.RoutedRPCData data)
   {
@@ -177,7 +178,7 @@ public class HandleRPC
     data.m_parameters.SetPos(0);
     if (pars.Length < 4) return false;
     var text = (string)pars[3];
-    return Manager.CheckCancel(ActionType.Say, text.Split(' '), zdo);
+    return Manager.CheckCancel(ActionType.Say, SayArgs(text), zdo);
   }
   static readonly int ChatMessageHash = ZdoHelper.Hash("ChatMessage");
   static readonly ParameterInfo[] ChatMessagePars = AccessTools.Method(typeof(Chat), nameof(Chat.RPC_ChatMessage)).GetParameters();
