@@ -22,8 +22,6 @@ public class Object
   private readonly IIntValue WeightValue = new ConstantIntValue(1);
   private readonly IBoolValue? IncludeSelfValue;
 
-  internal bool HasCondition => Condition != null;
-
   public Object(ObjectYaml data)
   {
 
