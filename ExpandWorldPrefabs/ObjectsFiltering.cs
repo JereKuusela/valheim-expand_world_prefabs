@@ -45,6 +45,7 @@ public class ObjectsFiltering
     var query = zdos.Where(z => objects.IsValid(z, f, self));
     if (connected != null)
       query = query.Where(z => connected.Contains(z.m_uid));
+    if (limit == 1 && !random) return GetClosest(query, objects);
     if (limit > 0)
       query = random ? query.OrderBy(_ => Random.value).Take(limit) : query.OrderBy(z => Utils.DistanceXZ(z.m_position, objects.CachedPosition)).Take(limit);
     return [.. query.Select(z => z.m_uid)];
@@ -58,6 +59,7 @@ public class ObjectsFiltering
   private static ZDOID[] GetObjects(int limit, List<List<ZDO>> zdoLists, Object[] objects, Functions f, ZDOID? self, bool random)
   {
     var query = zdoLists.SelectMany(z => z).Where(z => MatchesAny(objects, z, f, self));
+    if (limit == 1 && !random) return GetClosest(query, objects[0]);
     if (limit > 0)
       query = random ? query.OrderBy(_ => Random.value).Take(limit) : query.OrderBy(z => Utils.DistanceXZ(z.m_position, objects[0].CachedPosition)).Take(limit);
     return [.. query.Select(z => z.m_uid)];
@@ -65,12 +67,29 @@ public class ObjectsFiltering
   private static ZDOID[] GetObjects(int limit, Dictionary<ZDOID, ZDO>.ValueCollection zdos, Object[] objects, Functions f, ZDOID? self, bool random)
   {
     var query = zdos.Where(z => MatchesAny(objects, z, f, self));
+    if (limit == 1 && !random) return GetClosest(query, objects[0]);
     if (limit > 0)
       query = random ? query.OrderBy(_ => Random.value).Take(limit) : query.OrderBy(z => Utils.DistanceXZ(z.m_position, objects[0].CachedPosition)).Take(limit);
     return [.. query.Select(z => z.m_uid)];
   }
 
 
+  private static ZDOID[] GetClosest(IEnumerable<ZDO> query, Object filter)
+  {
+    var matches = query.ToArray();
+    if (matches.Length == 0) return [];
+    var closest = matches[0];
+    var closestDistance = Utils.DistanceXZ(closest.m_position, filter.CachedPosition);
+    for (var i = 1; i < matches.Length; i++)
+    {
+      var candidate = matches[i];
+      var distance = Utils.DistanceXZ(candidate.m_position, filter.CachedPosition);
+      if (distance.CompareTo(closestDistance) >= 0) continue;
+      closest = candidate;
+      closestDistance = distance;
+    }
+    return [closest.m_uid];
+  }
 
   public static bool HasNearby(IRangeIntValue? limit, Object[] objects, ZDO zdo, Functions f)
   {
