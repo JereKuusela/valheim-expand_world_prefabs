@@ -222,7 +222,7 @@ public partial class Functions(string prefab, string[] args, Vector3 pos, Functi
       "y" => Formatting.Format(pos.y),
       "z" => Formatting.Format(pos.z),
       "snap" => Formatting.Format(WorldGenerator.instance.GetHeight(pos.x, pos.z)),
-      "pokecount" => args.Length < 2 ? GetPokeAmount().ToString() : null,
+      "pokecount" => GetPokeAmount().ToString(),
       "time" => Formatting.Format(time),
       "realtime" => DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
       _ => null,
