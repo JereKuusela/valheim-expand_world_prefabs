@@ -60,7 +60,7 @@ public class DelayedPoke
       var connectedZdos = connected ? new HashSet<ZDOID>(SupportAttach.GetConnnected(zdo)) : null;
       var zdos = ObjectsFiltering.GetNearby(limit, poke.Filter, pos, rot, f, zdo, random, connectedZdos);
       if (zdos.Length == 0) return;
-      f.SetPokeTargets(poke.Slot, [.. zdos]);
+      f.AddPokeTargets(poke.Slot, zdos);
       var args = poke.GetArgs(f);
       Add(delay, zdos, args);
       return;
@@ -113,7 +113,7 @@ public class DelayedPoke
   {
     var random = poke.Random?.GetBool(f) == true;
     var zdos = ObjectsFiltering.GetNearby(poke.Limit?.Get(f) ?? 0, poke.Filter, pos, rot, f, null, random);
-    f.SetPokeTargets(poke.Slot, [.. zdos]);
+    f.AddPokeTargets(poke.Slot, zdos);
     var args = poke.GetArgs(f);
     Add(delay, zdos, args);
   }

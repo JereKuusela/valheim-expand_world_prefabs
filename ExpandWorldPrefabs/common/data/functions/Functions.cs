@@ -47,7 +47,9 @@ public partial class Functions(string prefab, string[] args, Vector3 pos, Functi
   private Dictionary<int, List<ZDOID>>? pokeTargets;
   private Dictionary<int, Dictionary<string, int>>? pokeCounts;
 
-  public void SetPokeTargets(int slot, List<ZDOID> targets)
+  public void SetPokeTargets(int slot, List<ZDOID> targets) => AddPokeTargets(slot, targets);
+
+  internal void AddPokeTargets(int slot, ICollection<ZDOID> targets)
   {
     pokeTargets ??= [];
     if (!pokeTargets.TryGetValue(slot, out var slotTargets))
