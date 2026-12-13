@@ -22,7 +22,10 @@ public class HashValue(string[] values) : DynamicValue(values), IHashValue
     if (LiteralHashes != null) return System.Array.IndexOf(LiteralHashes, value) >= 0;
     var values = GetAllValues(f);
     if (values.Count == 0) return null;
-    return values.Any(v => Wildcard.IsPattern(v) ? PrefabHelper.GetPrefabs(v, "").Contains(value) : v.GetStableHashCode() == value);
+    foreach (var v in values)
+      if (Wildcard.IsPattern(v) ? PrefabHelper.GetPrefabs(v, "").Contains(value) : v.GetStableHashCode() == value)
+        return true;
+    return false;
   }
 }
 public class ConstantHashValue(string value) : IHashValue
