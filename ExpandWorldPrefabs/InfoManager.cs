@@ -334,7 +334,7 @@ public class PrefabInfo
   }
   public void Add(Rule info)
   {
-    var prefabs = PrefabHelper.GetPrefabs(info.Prefabs, info.ExcludedPrefabs).ToList();
+    var prefabs = PrefabHelper.GetPrefabs(info.Prefabs, info.ExcludedPrefabs);
     foreach (var hash in prefabs)
     {
       if (info.Fallback)
