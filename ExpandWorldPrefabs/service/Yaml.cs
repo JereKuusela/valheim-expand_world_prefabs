@@ -99,9 +99,12 @@ public class Yaml
 
   private static void AddMixedBlock(MixedSplit split, List<string> block)
   {
-    if (IsConfigBlock(block))
+    var key = GetBlockKey(block);
+    if (string.Equals(key, "config", StringComparison.OrdinalIgnoreCase))
       split.ConfigLines.AddRange(block);
-    else if (IsDataBlock(block))
+    else if (string.Equals(key, "name", StringComparison.OrdinalIgnoreCase)
+      || string.Equals(key, "valueGroup", StringComparison.OrdinalIgnoreCase)
+      || string.Equals(key, "value", StringComparison.OrdinalIgnoreCase))
       split.DataLines.AddRange(block);
     else
       split.ScriptLines.AddRange(block);
@@ -113,33 +116,18 @@ public class Yaml
     return raw.StartsWith("- ");
   }
 
-  private static bool IsConfigBlock(List<string> block)
+  private static string? GetBlockKey(List<string> block)
   {
     foreach (var line in block)
-    {
-      var key = ParseBlockKey(line);
-      if (key == null) continue;
-      return key.Equals("config", StringComparison.OrdinalIgnoreCase);
-    }
-    return false;
+      if (ParseBlockKey(line) is { } key)
+        return key;
+    return null;
   }
 
-  private static bool IsDataBlock(List<string> block)
-  {
-    foreach (var line in block)
-    {
-      var key = ParseBlockKey(line);
-      if (key == null) continue;
-      return key.Equals("name", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("valueGroup", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("value", StringComparison.OrdinalIgnoreCase);
-    }
-    return false;
-
-  }
   private static string? ParseBlockKey(string line)
   {
-    var noComment = line.Split('#')[0].Trim();
+    var comment = line.IndexOf('#');
+    var noComment = (comment < 0 ? line : line.Substring(0, comment)).Trim();
     if (noComment.Length == 0) return null;
     if (noComment.StartsWith("- "))
       noComment = noComment.Substring(2).TrimStart();
