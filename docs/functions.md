@@ -76,7 +76,7 @@ For missing object data, the default value can be set by adding `=value`. For ex
 - `<lower_X>`: Returns lower case of the text X.
 - `<mid_X_Y_Z>`: Returns Z characters from text X starting at position Y.
 - `<par>`: Returns the whole parameter.
-- `<par_X`>: Returns parameter X.
+- `<par_X>` returns parameter X, starting at 0. Negative indexes count from the end (`-1` is last). `<par_X=default>` supplies a fallback for out-of-range indexes and empty arguments.
 - `<proper_X>`: Returns text X with proper case (first letter of each word capitalized).
 - `<rest_X>`: Returns the rest of the text starting from par X.
 - `<right_X_Y>`: Returns the rightmost Y characters of text X.
