@@ -183,30 +183,45 @@ public class ObjectsFiltering
   private static List<List<ZDO>> GetSectorIndices(Object[] objects)
   {
     if (objects.Length == 1) return GetSectorIndices(objects[0]);
+    if (objects.Length == 0) return [];
     List<List<ZDO>> zdoLists = [];
     HashSet<uint> handled = [];
-    foreach (var o in objects)
-      GetSectorIndices(o, zdoLists, handled);
+    var previous = GetSectorBounds(objects[0]);
+    AddSectors(previous, zdoLists, handled);
+    for (int i = 1; i < objects.Length; i++)
+    {
+      var bounds = GetSectorBounds(objects[i]);
+      if (bounds.Min.x >= previous.Min.x && bounds.Min.y >= previous.Min.y &&
+          bounds.Max.x <= previous.Max.x && bounds.Max.y <= previous.Max.y)
+        continue;
+      AddSectors(bounds, zdoLists, handled);
+      previous = bounds;
+    }
     return zdoLists;
   }
 
   private static List<List<ZDO>> GetSectorIndices(Object objects)
   {
     List<List<ZDO>> zdoLists = [];
-    GetSectorIndices(objects, zdoLists);
+    AddSectors(GetSectorBounds(objects), zdoLists);
     return zdoLists;
   }
 
-  private static void GetSectorIndices(Object o, List<List<ZDO>> zdoLists, HashSet<uint>? handled = null)
+  private static (Vector2s Min, Vector2s Max) GetSectorBounds(Object o)
   {
     float radius = o.MaxDistance;
     var corner1 = ZoneSystem.GetZone(o.CachedPosition + new Vector3(-radius, 0, -radius));
     var corner2 = ZoneSystem.GetZone(o.CachedPosition + new Vector3(radius, 0, radius));
+    return (corner1, corner2);
+  }
+
+  private static void AddSectors((Vector2s Min, Vector2s Max) bounds, List<List<ZDO>> zdoLists, HashSet<uint>? handled = null)
+  {
     var zm = ZDOMan.instance;
     var visitedFallbackSector = false;
-    for (var x = (int)corner1.x; x <= corner2.x; x++)
+    for (var x = (int)bounds.Min.x; x <= bounds.Max.x; x++)
     {
-      for (var y = (int)corner1.y; y <= corner2.y; y++)
+      for (var y = (int)bounds.Min.y; y <= bounds.Max.y; y++)
       {
         var sector = ZoneSystem.SectorToIndex(x, y);
         if (handled != null)
