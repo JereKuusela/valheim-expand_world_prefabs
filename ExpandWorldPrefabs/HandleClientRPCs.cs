@@ -62,14 +62,9 @@ public class HandleClientRPCs
 
   static bool HandleClient(ZRoutedRpc.RoutedRPCData data)
   {
+    if (!Handlers.TryGetValue(data.m_methodHash, out var handler)) return true;
     var zdo = ZDOMan.instance.GetZDO(data.m_targetZDO);
-    if (zdo == null) return true;
-
-    var cancel = false;
-    if (Handlers.TryGetValue(data.m_methodHash, out var handler))
-      cancel = handler(zdo, data);
-
-    return !cancel;
+    return zdo == null || !handler(zdo, data);
   }
 
   private static GameObject? GetRpcPrefab(ZDO zdo)
