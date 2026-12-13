@@ -176,8 +176,11 @@ public class HandleChanged
   private static List<int>? Tracked(ZDO zdo, IEnumerable<int>? hashes)
   {
     if (hashes == null || TrackedHashes.Count == 0) return null;
-    var tracked = hashes.Where(hash => TrackedHashes.TryGetValue(hash, out var prefabs) && prefabs.Contains(zdo.m_prefab)).ToList();
-    return tracked.Count > 0 ? tracked : null;
+    List<int>? tracked = null;
+    foreach (var hash in hashes)
+      if (TrackedHashes.TryGetValue(hash, out var prefabs) && prefabs.Contains(zdo.m_prefab))
+        (tracked ??= []).Add(hash);
+    return tracked;
   }
   private static readonly Dictionary<int, HashSet<int>> TrackedHashes = [];
   private static void HandleInt(ZDOID zid, int hash, int value)
