@@ -48,16 +48,22 @@ public class ObjectsFiltering
       query = random ? query.OrderBy(_ => Random.value).Take(limit) : query.OrderBy(z => Utils.DistanceXZ(z.m_position, objects.CachedPosition)).Take(limit);
     return [.. query.Select(z => z.m_uid)];
   }
+  private static bool MatchesAny(Object[] objects, ZDO zdo, Functions f, ZDOID? self)
+  {
+    foreach (var o in objects)
+      if (o.IsValid(zdo, f, self)) return true;
+    return false;
+  }
   private static ZDOID[] GetObjects(int limit, List<List<ZDO>> zdoLists, Object[] objects, Functions f, ZDOID? self, bool random)
   {
-    var query = zdoLists.SelectMany(z => z).Where(z => objects.Any(o => o.IsValid(z, f, self)));
+    var query = zdoLists.SelectMany(z => z).Where(z => MatchesAny(objects, z, f, self));
     if (limit > 0)
       query = random ? query.OrderBy(_ => Random.value).Take(limit) : query.OrderBy(z => Utils.DistanceXZ(z.m_position, objects[0].CachedPosition)).Take(limit);
     return [.. query.Select(z => z.m_uid)];
   }
   private static ZDOID[] GetObjects(int limit, Dictionary<ZDOID, ZDO>.ValueCollection zdos, Object[] objects, Functions f, ZDOID? self, bool random)
   {
-    var query = zdos.Where(z => objects.Any(o => o.IsValid(z, f, self)));
+    var query = zdos.Where(z => MatchesAny(objects, z, f, self));
     if (limit > 0)
       query = random ? query.OrderBy(_ => Random.value).Take(limit) : query.OrderBy(z => Utils.DistanceXZ(z.m_position, objects[0].CachedPosition)).Take(limit);
     return [.. query.Select(z => z.m_uid)];
