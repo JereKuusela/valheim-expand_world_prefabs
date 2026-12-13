@@ -376,6 +376,9 @@ public static class ServerSideData
   {
     Set(Bytes, zdo, key, value);
   }
+  internal static void SetOwnedBytes(ZDO zdo, int key, byte[] value) =>
+    Set(Bytes, zdo, key, value, copyBytes: false);
+
   public static void RemoveString(ZDO zdo, int key)
   {
     var removed = RemoveFromStore(Strings, zdo, key);
@@ -445,7 +448,7 @@ public static class ServerSideData
     return false;
   }
 
-  internal static bool Set<T>(Dictionary<ZDOID, Dictionary<int, T>> store, ZDO zdo, int key, T value)
+  internal static bool Set<T>(Dictionary<ZDOID, Dictionary<int, T>> store, ZDO zdo, int key, T value, bool copyBytes = true)
   {
     if (!store.TryGetValue(zdo.m_uid, out var data))
     {
@@ -462,7 +465,7 @@ public static class ServerSideData
         return false;
     }
 
-    data[key] = value is byte[] bytes ? (T)(object)(byte[])bytes.Clone() : value;
+    data[key] = value is byte[] bytes && copyBytes ? (T)(object)(byte[])bytes.Clone() : value;
     SaveRegistration.Mark(zdo);
     return true;
   }

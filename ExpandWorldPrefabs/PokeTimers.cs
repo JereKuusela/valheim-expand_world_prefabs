@@ -106,7 +106,7 @@ public static class PokeTimers
       if (target != null && target.m_uid == id && target.Persistent)
       {
         if (ByTarget.TryGetValue(id, out var entries))
-          ServerSideData.SetBytes(target, StorageHash, Encode(entries));
+          ServerSideData.SetOwnedBytes(target, StorageHash, Encode(entries));
         else
           ServerSideData.RemoveBytes(target, StorageHash);
       }
