@@ -228,9 +228,14 @@ public class InfoSelector
       return Random.Range(0f, Mathf.Max(1f, weight)) - weight <= 0f ? rule : null;
     }
     var weights = new float[valid.Length];
+    double sum = 0;
     for (int i = 0; i < valid.Length; i++)
-      weights[i] = valid[i].Weight?.Get(f) ?? 1f;
-    var totalWeight = Mathf.Max(1f, weights.Sum());
+    {
+      var weight = valid[i].Weight?.Get(f) ?? 1f;
+      weights[i] = weight;
+      sum += weight;
+    }
+    var totalWeight = Mathf.Max(1f, (float)sum);
     var random = Random.Range(0f, totalWeight);
     for (int i = 0; i < valid.Length; i++)
     {
