@@ -10,13 +10,14 @@ namespace ExpandWorld.Prefab;
 
 public class ObjectsFiltering
 {
+  private static bool HasLargeRadius(Object[] objects) => System.Array.Exists(objects, static o => o.MaxDistance > 10000);
+
   // Note: Can include the object itself.
   public static ZDOID[] GetNearby(int limit, Object[] objects, Vector3 pos, Quaternion rot, Functions f, ZDOID? self, bool random)
   {
     if (objects.Length == 0) return [];
     foreach (var o in objects) o.Roll(f, pos, rot);
-    var maxRadius = objects.Max(o => o.MaxDistance);
-    if (maxRadius > 10000)
+    if (HasLargeRadius(objects))
     {
       var zdos = ZDOMan.instance.m_objectsByID.Values;
       return GetObjects(limit, zdos, objects, f, self, random);
@@ -70,8 +71,7 @@ public class ObjectsFiltering
     if (objects.Length == 0) return true;
     foreach (var o in objects) o.Roll(f, zdo);
     var l = limit?.Get(f);
-    var maxRadius = objects.Max(o => o.MaxDistance);
-    if (maxRadius > 10000)
+    if (HasLargeRadius(objects))
     {
       var zdos = ZDOMan.instance.m_objectsByID.Values;
       if (l == null)
@@ -92,7 +92,7 @@ public class ObjectsFiltering
     var l = limit?.Get(f);
     // Match the broad-search strategy used by HasNearby and GetNearby.
     // Large absence checks must not enumerate a square of empty sectors.
-    if (objects.Max(o => o.MaxDistance) > 10000)
+    if (HasLargeRadius(objects))
     {
       var zdos = ZDOMan.instance.m_objectsByID.Values;
       return l == null
@@ -112,8 +112,7 @@ public class ObjectsFiltering
     totals = [];
     if (objects.Length == 0) return counts;
     foreach (var o in objects) o.Roll(f, zdo);
-    var maxRadius = objects.Max(o => o.MaxDistance);
-    IEnumerable<ZDO> candidates = maxRadius > 10000
+    IEnumerable<ZDO> candidates = HasLargeRadius(objects)
       ? ZDOMan.instance.m_objectsByID.Values
       : GetSectorIndices(objects).SelectMany(z => z);
     foreach (var z in candidates)
