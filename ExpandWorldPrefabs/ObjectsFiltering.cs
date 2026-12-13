@@ -77,18 +77,8 @@ public class ObjectsFiltering
   private static ZDOID[] GetClosest(IEnumerable<ZDO> query, Object filter)
   {
     var matches = query.ToArray();
-    if (matches.Length == 0) return [];
-    var closest = matches[0];
-    var closestDistance = Utils.DistanceXZ(closest.m_position, filter.CachedPosition);
-    for (var i = 1; i < matches.Length; i++)
-    {
-      var candidate = matches[i];
-      var distance = Utils.DistanceXZ(candidate.m_position, filter.CachedPosition);
-      if (distance.CompareTo(closestDistance) >= 0) continue;
-      closest = candidate;
-      closestDistance = distance;
-    }
-    return [closest.m_uid];
+    var closest = matches.OrderBy(z => Utils.DistanceXZ(z.m_position, filter.CachedPosition)).FirstOrDefault();
+    return closest == null ? [] : [closest.m_uid];
   }
 
   public static bool HasNearby(IRangeIntValue? limit, Object[] objects, ZDO zdo, Functions f)
