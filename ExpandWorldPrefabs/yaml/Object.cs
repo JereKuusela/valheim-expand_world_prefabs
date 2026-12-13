@@ -68,8 +68,6 @@ public class Object
   public float MaxDistance;
   private float? MinHeight;
   private float? MaxHeight;
-  private Vector3? Position;
-  private Vector3? Offset;
   public Vector3 CachedPosition;
   public int Weight;
   public bool IncludeSelf;
@@ -85,15 +83,11 @@ public class Object
     MaxHeight = MaxHeightValue?.Get(f);
     Weight = WeightValue.Get(f) ?? 1;
     IncludeSelf = IncludeSelfValue?.GetBool(f) == true;
-    Position = PositionValue?.Get(f);
-    Offset = OffsetValue?.Get(f);
-    if (Position.HasValue)
-      CachedPosition = Position.Value;
-    else
-      CachedPosition = pos;
-
-    if (Offset.HasValue)
-      CachedPosition += rot * Offset.Value;
+    var position = PositionValue?.Get(f);
+    var offset = OffsetValue?.Get(f);
+    CachedPosition = position ?? pos;
+    if (offset.HasValue)
+      CachedPosition += rot * offset.Value;
   }
 
   public bool IsValid(ZDO zdo, Functions f, ZDOID? self)
