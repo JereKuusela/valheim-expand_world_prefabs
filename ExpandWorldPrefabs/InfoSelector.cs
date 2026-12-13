@@ -45,6 +45,7 @@ public class InfoSelector
       .Where(d =>
       {
         if (!CheckArgs(d, args)) return false;
+        if (d.Biomes == (Heightmap.Biome)(-1) && d.BannedBiomes == 0) return true;
         var current = biome ??= WorldGenerator.instance.GetBiome(pos);
         return ((d.Biomes & current) == current || d.AltBiomes != null) && (d.BannedBiomes & current) == 0;
       })
@@ -67,9 +68,10 @@ public class InfoSelector
       .Where(d => d.Condition == null || d.Condition.Evaluate(f));
     // Minor optimization to resolve simpler checks first (not measured).
     Rule[] linq = [.. candidates];
-    if (biome is not { } matchedBiome) return null;
+    if (linq.Length == 0) return null;
     if (linq.Any(d => d.AltBiomes != null || d.BannedAltBiomes != null))
     {
+      var matchedBiome = biome ??= WorldGenerator.instance.GetBiome(pos);
       var altBiomes = WorldGenerator.instance.GetBiomeSector(pos).AltBiomes;
       linq = [.. linq.Where(d => CheckBiomes(d, matchedBiome, altBiomes))];
     }
@@ -164,7 +166,7 @@ public class InfoSelector
     }
     if (checkPaint)
     {
-      var paint = Paint.GetPaint(pos, matchedBiome);
+      var paint = Paint.GetPaint(pos, biome ??= WorldGenerator.instance.GetBiome(pos));
       linq = [.. linq.Where(d =>
         (d.MinPaint == null || (d.MinPaint.Value.b <= paint.b && d.MinPaint.Value.g <= paint.g && d.MinPaint.Value.r <= paint.r && d.MinPaint.Value.a <= paint.a)) &&
         (d.MaxPaint == null || (d.MaxPaint.Value.b >= paint.b && d.MaxPaint.Value.g >= paint.g && d.MaxPaint.Value.r >= paint.r && d.MaxPaint.Value.a >= paint.a)))];
