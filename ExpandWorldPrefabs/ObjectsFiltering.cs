@@ -155,15 +155,7 @@ public class ObjectsFiltering
   }
   private static bool HasAllObjects(Dictionary<ZDOID, ZDO>.ValueCollection zdos, Object[] objects, ZDOID? self, Functions f)
   {
-    foreach (var o in objects)
-      if (!HasObject(zdos, o, self, f)) return false;
-    return true;
-  }
-  private static bool HasObject(Dictionary<ZDOID, ZDO>.ValueCollection zdos, Object o, ZDOID? self, Functions f)
-  {
-    foreach (var z in zdos)
-      if (o.IsValid(z, f, self)) return true;
-    return false;
+    return objects.All(o => zdos.Any(z => o.IsValid(z, f, self)));
   }
   private static bool HasLimitObjects(List<List<ZDO>> zdoLists, ValueRange<int> limit, Object[] objects, ZDOID? self, Functions f)
   {
