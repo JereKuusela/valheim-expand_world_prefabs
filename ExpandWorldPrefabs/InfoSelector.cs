@@ -37,7 +37,7 @@ public class InfoSelector
   private static Rule[]? SelectInfos(List<Rule> data, Vector3 pos, ZDO zdo, string[] args, Functions f)
   {
     if (data.Count == 0) return null;
-    var distance = Utils.LengthXZ(pos);
+    float? distance = null;
     var day = EnvMan.IsDay();
     var waterY = pos.y - ZoneSystem.instance.m_waterLevel;
     Heightmap.Biome? biome = null;
@@ -50,8 +50,9 @@ public class InfoSelector
       })
       .Where(d => d.Day?.GetBool(f) != false || !day)
       .Where(d => d.Night?.GetBool(f) != false || day)
-      .Where(d => d.MinDistance == null || !d.MinDistance.TryGet(f, out var v) || v < distance)
-      .Where(d => d.MaxDistance == null || !d.MaxDistance.TryGet(f, out var v) || v >= distance)
+      .Where(d =>
+        (d.MinDistance == null || !d.MinDistance.TryGet(f, out var min) || min < (distance ??= Utils.LengthXZ(pos))) &&
+        (d.MaxDistance == null || !d.MaxDistance.TryGet(f, out var max) || max >= (distance ??= Utils.LengthXZ(pos))))
       .Where(d => d.MinY == null || !d.MinY.TryGet(f, out var v) || v < pos.y)
       .Where(d => d.MaxY == null || !d.MaxY.TryGet(f, out var v) || v >= pos.y)
       .Where(d => d.MinX == null || !d.MinX.TryGet(f, out var v) || v < pos.x)
@@ -297,15 +298,16 @@ public class InfoSelector
   {
     if (data.Count == 0) return null;
     var day = EnvMan.IsDay();
-    var distance = Utils.LengthXZ(pos);
+    float? distance = null;
     var waterY = pos.y - ZoneSystem.instance.m_waterLevel;
     var linq = data
       .Where(d => CheckArgs(d, args))
       .Where(d => remove == (d.Remove?.GetBool(f) == true))
       .Where(d => d.Day?.GetBool(f) != false || !day)
       .Where(d => d.Night?.GetBool(f) != false || day)
-      .Where(d => d.MinDistance == null || distance >= d.MinDistance.Get(f))
-      .Where(d => d.MaxDistance == null || distance < d.MaxDistance.Get(f))
+      .Where(d =>
+        (d.MinDistance == null || (distance ??= Utils.LengthXZ(pos)) >= d.MinDistance.Get(f)) &&
+        (d.MaxDistance == null || (distance ??= Utils.LengthXZ(pos)) < d.MaxDistance.Get(f)))
       .Where(d => d.MinY == null || !d.MinY.TryGet(f, out var v) || v < pos.y)
       .Where(d => d.MaxY == null || !d.MaxY.TryGet(f, out var v) || v >= pos.y)
       .Where(d => d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var v) || v < waterY)
