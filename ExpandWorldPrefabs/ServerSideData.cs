@@ -142,6 +142,7 @@ public static class ServerSideData
     ];
 
     Dictionary<ZDOID, byte[]> snapshot = [];
+    if (skipped.Count == 0) return snapshot;
     ZPackage pkg = new();
     foreach (var chunk in chunks)
     {
@@ -153,6 +154,7 @@ public static class ServerSideData
         var payload = Serialize(id, pkg);
         if (payload != null && payload.Length > 0)
           snapshot.Add(id, payload);
+        if (skipped.Count == 0) return snapshot;
       }
     }
     return snapshot;
