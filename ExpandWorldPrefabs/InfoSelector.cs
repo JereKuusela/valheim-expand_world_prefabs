@@ -39,7 +39,7 @@ public class InfoSelector
     if (data.Count == 0) return null;
     float? distance = null;
     var day = EnvMan.IsDay();
-    var waterY = pos.y - ZoneSystem.instance.m_waterLevel;
+    float? altitude = null;
     Heightmap.Biome? biome = null;
     var candidates = data
       .Where(d =>
@@ -60,8 +60,9 @@ public class InfoSelector
       .Where(d => d.MaxX == null || !d.MaxX.TryGet(f, out var v) || v >= pos.x)
       .Where(d => d.MinZ == null || !d.MinZ.TryGet(f, out var v) || v < pos.z)
       .Where(d => d.MaxZ == null || !d.MaxZ.TryGet(f, out var v) || v >= pos.z)
-      .Where(d => d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var v) || v < waterY)
-      .Where(d => d.MaxAltitude == null || !d.MaxAltitude.TryGet(f, out var v) || v >= waterY)
+      .Where(d =>
+        (d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var min) || min < (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel)) &&
+        (d.MaxAltitude == null || !d.MaxAltitude.TryGet(f, out var max) || max >= (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel)))
       .Where(d => Helper.HasEveryGlobalKey(d.GlobalKeys, f))
       .Where(d => !Helper.HasAnyGlobalKey(d.BannedGlobalKeys, f))
       .Where(d => DataStorage.HasEveryKey(d.Keys, f))
@@ -306,7 +307,7 @@ public class InfoSelector
     if (data.Count == 0) return null;
     var day = EnvMan.IsDay();
     float? distance = null;
-    var waterY = pos.y - ZoneSystem.instance.m_waterLevel;
+    float? altitude = null;
     var linq = data
       .Where(d => CheckArgs(d, args))
       .Where(d => remove == (d.Remove?.GetBool(f) == true))
@@ -317,8 +318,9 @@ public class InfoSelector
         (d.MaxDistance == null || (distance ??= Utils.LengthXZ(pos)) < d.MaxDistance.Get(f)))
       .Where(d => d.MinY == null || !d.MinY.TryGet(f, out var v) || v < pos.y)
       .Where(d => d.MaxY == null || !d.MaxY.TryGet(f, out var v) || v >= pos.y)
-      .Where(d => d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var v) || v < waterY)
-      .Where(d => d.MaxAltitude == null || !d.MaxAltitude.TryGet(f, out var v) || v >= waterY)
+      .Where(d =>
+        (d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var min) || min < (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel)) &&
+        (d.MaxAltitude == null || !d.MaxAltitude.TryGet(f, out var max) || max >= (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel)))
       .Where(d => Helper.HasEveryGlobalKey(d.GlobalKeys, f))
       .Where(d => !Helper.HasAnyGlobalKey(d.BannedGlobalKeys, f))
       .Where(d => DataStorage.HasEveryKey(d.Keys, f))
