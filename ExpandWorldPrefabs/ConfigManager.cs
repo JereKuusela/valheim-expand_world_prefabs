@@ -85,7 +85,7 @@ public static class ConfigManager
     }
     if (prefabs == "")
     {
-      var resolved = Resolve(yaml, condition, new Functions("", [], Vector3.zero), "");
+      var resolved = Resolve(yaml, condition, new Functions([], Vector3.zero), "");
       if (resolved != null) yield return resolved;
       yield break;
     }
@@ -100,7 +100,7 @@ public static class ConfigManager
       if (!prefab) continue;
       // The ZDO has only the prefab, so object functions return prefab defaults.
       var zdo = new ZDO { m_prefab = hash };
-      var resolved = Resolve(yaml, condition, new ObjectFunctions(prefab.name, [], zdo), prefab.name);
+      var resolved = Resolve(yaml, condition, new ObjectFunctions([], zdo), prefab.name);
       if (resolved != null) yield return resolved;
     }
   }

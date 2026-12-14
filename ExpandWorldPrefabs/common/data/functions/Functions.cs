@@ -12,9 +12,10 @@ namespace Data;
 // Functions are technically just a key-value mapping.
 // Proper class allows properly adding caching and other features.
 // While also ensuring that all code is in one place.
-public partial class Functions(string prefab, string[] args, Vector3 pos, Functions? ruleContext)
+public partial class Functions(string[] args, Vector3 pos, Functions? ruleContext = null)
 {
-  public Functions(string prefab, string[] args, Vector3 pos) : this(prefab, args, pos, null) { }
+  // Only objects have a prefab.
+  protected virtual string PrefabName => "";
 
   protected readonly Functions? RuleContext = ruleContext;
   protected const char Separator = '_';
@@ -202,8 +203,8 @@ public partial class Functions(string prefab, string[] args, Vector3 pos, Functi
   private string? GetGeneralFunction(string key, string defaultValue) =>
     key switch
     {
-      "prefab" => prefab,
-      "safeprefab" => prefab.Replace(Separator, '-'),
+      "prefab" => PrefabName,
+      "safeprefab" => PrefabName.Replace(Separator, '-'),
       "par" => string.Join(" ", args),
       "par0" => GetArg(0, defaultValue),
       "par1" => GetArg(1, defaultValue),

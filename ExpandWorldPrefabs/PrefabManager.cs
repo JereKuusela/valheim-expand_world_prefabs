@@ -10,7 +10,7 @@ public class Manager
   public static void HandleGlobal(ActionType type, string[] args, Vector3 pos, bool remove)
   {
     if (!ZNet.instance.IsServer()) return;
-    Functions f = new("", args, pos);
+    Functions f = new(args, pos);
     var info = InfoSelector.SelectGlobalWeighted(type, args, f, pos, remove);
     var infos = InfoSelector.SelectGlobalSeparate(type, args, f, pos, remove);
     if (info == null && infos == null)
@@ -60,8 +60,7 @@ public class Manager
     if (ZDOMan.instance.m_deadZDOs.ContainsKey(zdo.m_uid)) return false;
     if (!ZNet.instance.IsServer()) return false;
     SupportAttach.SyncAttachedWorldTransform(zdo);
-    var name = ZNetScene.instance.GetPrefab(zdo.m_prefab)?.name ?? "";
-    ObjectFunctions f = new(name, args, zdo);
+    ObjectFunctions f = new(args, zdo);
     var info = InfoSelector.SelectWeighted(type, zdo, args, f);
     var infos = InfoSelector.SelectSeparate(type, zdo, args, f);
     if (info == null && infos == null)
@@ -200,8 +199,7 @@ public class Manager
   {
     if (!ZNet.instance.IsServer()) return false;
     SupportAttach.SyncAttachedWorldTransform(zdo);
-    var name = ZNetScene.instance.GetPrefab(zdo.m_prefab)?.name ?? "";
-    ObjectFunctions f = new(name, args, zdo);
+    ObjectFunctions f = new(args, zdo);
     var info = InfoSelector.SelectWeighted(type, zdo, args, f);
     var infos = InfoSelector.SelectSeparate(type, zdo, args, f);
     if (info == null && infos == null)

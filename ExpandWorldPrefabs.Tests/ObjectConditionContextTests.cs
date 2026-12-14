@@ -87,7 +87,7 @@ public class ObjectConditionContextTests
     typeof(ZDOMan).GetField("m_objectsByID", Instance)!.SetValue(manager, new Dictionary<ZDOID, ZDO> { [S.m_uid] = S, [A.m_uid] = A, [B.m_uid] = B });
     Man.SetValue(null, manager);
     PokeTimers.Clear();
-    f = new ObjectFunctions("Sender", ["probe"], S);
+    f = new ObjectFunctions(["probe"], S);
   }
 
   private static BooleanReadSample Sample(string prefab, float x, int value, float angle, int wood)
@@ -258,7 +258,7 @@ public class ObjectConditionContextTests
   [Test]
   public void GlobalContextAndPokeCountsKeepRuleState()
   {
-    var global = new Functions("", ["probe"], S.m_position);
+    var global = new Functions(["probe"], S.m_position);
     global.SetPokeTargets(1, [S.m_uid]);
     Assert.That(ObjectsFiltering.GetNearby(0, Filter(Condition + " AND <par0> = probe AND <pokecount> = 1 AND <pokecount_1> = 1"), S.m_position, Quaternion.identity, global, null, false), Is.EqualTo(new[] { A.m_uid }));
     Assert.That(global.Replace("<prefab>"), Is.EqualTo(""));

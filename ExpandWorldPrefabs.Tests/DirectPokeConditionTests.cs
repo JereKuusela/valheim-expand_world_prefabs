@@ -54,7 +54,9 @@ public class DirectPokeConditionTests
     connected = NewZdo(3, "Connected", 600);
     Objects.SetValue(manager, new Dictionary<ZDOID, ZDO>
     {
-      [sender.m_uid] = sender, [receiver.m_uid] = receiver, [connected.m_uid] = connected
+      [sender.m_uid] = sender,
+      [receiver.m_uid] = receiver,
+      [connected.m_uid] = connected
     });
     ManInstance.SetValue(null, manager);
     ZDOExtraData.s_connections[connected.m_uid] = new ZDOConnection(ZDOExtraData.ConnectionType.SyncTransform, sender.m_uid);
@@ -76,7 +78,7 @@ public class DirectPokeConditionTests
     scene?.Dispose();
   }
 
-  private ObjectFunctions Context() => new("Sender", ["start", receiver.m_uid.ToString()], sender);
+  private ObjectFunctions Context() => new(["start", receiver.m_uid.ToString()], sender);
 
   private void Add(PokeYaml yaml, Functions f) =>
     DelayedPoke.Add(new Poke(yaml), sender.m_uid, sender.m_position, Quaternion.identity, f);
@@ -123,8 +125,13 @@ public class DirectPokeConditionTests
       var f = Context();
       Add(new PokeYaml
       {
-        target = "<par1>", self = "true", connected = "true", weight = "1",
-        condition = "<directpokeconditionprobe>", delay = "5", repeat = "1",
+        target = "<par1>",
+        self = "true",
+        connected = "true",
+        weight = "1",
+        condition = "<directpokeconditionprobe>",
+        delay = "5",
+        repeat = "1",
         pars = "<directpokeargsprobe>"
       }, f);
       Assert.That(evaluations, Is.EqualTo(6));
@@ -148,9 +155,13 @@ public class DirectPokeConditionTests
     var f = Context();
     Add(new PokeYaml
     {
-      target = "<par1>", self = "true", connected = "true",
+      target = "<par1>",
+      self = "true",
+      connected = "true",
       condition = "<prefab> = Receiver OR <prefab> = Connected",
-      delay = "5", repeat = "1", pars = "received"
+      delay = "5",
+      repeat = "1",
+      pars = "received"
     }, f);
     Assert.That(f.Amount, Is.EqualTo(4));
     Assert.That(Timers.Count, Is.EqualTo(2));
