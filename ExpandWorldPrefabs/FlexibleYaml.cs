@@ -78,7 +78,7 @@ internal sealed class FlexibleYamlConverter : IYamlTypeConverter
   public bool Accepts(Type type) =>
     type == typeof(StringList) || type == typeof(SpawnEntries) || type == typeof(ObjectEntries) || type == typeof(ExecEntries) || type == typeof(DataField) || type == typeof(RuleLogData) || type == typeof(RuleLogFiles);
 
-  private static readonly IDeserializer BlockDeserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).Build();
+  private readonly IDeserializer BlockDeserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).Build();
 
   public object? ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer)
   {

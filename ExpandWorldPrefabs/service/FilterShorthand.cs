@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
@@ -6,64 +7,46 @@ namespace Service;
 
 // Normalize YAML mapping keys, not indentation or text inside scalar values.
 // Existing list forms and object anchors/aliases are passed through unchanged.
-internal static class FilterShorthand
+internal sealed class FilterShorthand(string yaml) : IParser
 {
-  public static string Normalize(string yaml)
-  {
-    var parser = new Parser(new StringReader(yaml));
-    using var writer = new StringWriter();
-    var emitter = new Emitter(writer);
-    parser.MoveNext();
-    while (parser.Current != null) WriteNode(parser, emitter);
-    return writer.ToString();
-  }
+  private readonly IParser parser = new Parser(new StringReader(yaml));
+  private readonly Queue<ParsingEvent> events = new();
+  public ParsingEvent? Current { get; private set; }
 
-  private static void WriteNode(IParser parser, IEmitter emitter)
+  public bool MoveNext()
   {
-    if (parser.Current is MappingStart)
+    if (events.Count == 0 && (parser.Current != null || parser.MoveNext()))
     {
-      Copy(parser, emitter);
-      while (parser.Current is not MappingEnd)
-      {
-        bool shorthand = parser.Current is Scalar key && (key.Value == "filter" || key.Value == "bannedFilter");
-        if (shorthand)
-        {
-          var field = (Scalar)parser.Current!;
-          emitter.Emit(new Scalar(field.Anchor, field.Tag, field.Value + "s", field.Style, field.IsPlainImplicit, field.IsQuotedImplicit));
-          parser.MoveNext();
-        }
-        else WriteNode(parser, emitter);
-
-        // A singular list remains a list. A scalar (including a scalar alias)
-        // becomes one entry. Preserve a bare empty key's historical null value.
-        bool scalar = parser.Current is Scalar value && !(value.Value.Length == 0 && value.Style == ScalarStyle.Plain && value.Tag.IsEmpty);
-        if (shorthand && (scalar || parser.Current is AnchorAlias))
-        {
-          emitter.Emit(new SequenceStart(AnchorName.Empty, TagName.Empty, true, SequenceStyle.Block));
-          WriteNode(parser, emitter);
-          emitter.Emit(new SequenceEnd());
-        }
-        else WriteNode(parser, emitter);
-      }
-      Copy(parser, emitter);
+      if (parser.Current is MappingStart) ReadNode();
+      else events.Enqueue(parser.Consume<ParsingEvent>());
     }
-    else if (parser.Current is SequenceStart)
-    {
-      Copy(parser, emitter);
-      while (parser.Current is not SequenceEnd) WriteNode(parser, emitter);
-      Copy(parser, emitter);
-    }
-    else Copy(parser, emitter);
+    Current = events.Count == 0 ? null : events.Dequeue();
+    return Current != null;
   }
 
-  private static void Copy(IParser parser, IEmitter emitter)
+  private void ReadNode(bool key = false)
   {
-    if (parser.Current == null) throw new YamlException("Unexpected end of YAML while normalizing filter shorthand.");
-    // The emitter quotes an empty scalar as an empty string. Spell implicit
-    // nulls explicitly so empty fields keep their original YAML meaning.
-    if (parser.Current is Scalar empty && empty.Value.Length == 0 && empty.Style == ScalarStyle.Plain && empty.Tag.IsEmpty)
-      emitter.Emit(new Scalar(empty.Anchor, empty.Tag, "null", ScalarStyle.Plain, true, false));
-    else emitter.Emit(parser.Current);
-    parser.MoveNext();
+    var node = parser.Consume<ParsingEvent>();
+    if (node is Scalar scalar)
+    {
+      var text = IsEmpty(scalar) ? "null" : key && IsShorthand(scalar) ? scalar.Value + "s" : scalar.Value;
+      if (text != scalar.Value || key && !scalar.IsKey)
+        node = new Scalar(scalar.Anchor, scalar.Tag, text, scalar.Style, scalar.IsPlainImplicit, scalar.IsQuotedImplicit, scalar.Start, scalar.End, key);
+    }
+    events.Enqueue(node);
+    if (node is not MappingStart && node is not SequenceStart) return;
+    while (parser.Current is not (MappingEnd or SequenceEnd))
+    {
+      var shorthand = node is MappingStart && IsShorthand(parser.Current);
+      if (node is MappingStart) ReadNode(key: true);
+      var wrap = shorthand && (parser.Current is AnchorAlias || parser.Current is Scalar value && !IsEmpty(value));
+      if (wrap) events.Enqueue(new SequenceStart(AnchorName.Empty, TagName.Empty, true, SequenceStyle.Block));
+      ReadNode();
+      if (wrap) events.Enqueue(new SequenceEnd());
+    }
+    events.Enqueue(parser.Consume<ParsingEvent>());
   }
+
+  private static bool IsShorthand(ParsingEvent? node) => node is Scalar { Value: "filter" or "bannedFilter" };
+  private static bool IsEmpty(Scalar value) => value.Value.Length == 0 && value.Style == ScalarStyle.Plain && value.Tag.IsEmpty;
 }
