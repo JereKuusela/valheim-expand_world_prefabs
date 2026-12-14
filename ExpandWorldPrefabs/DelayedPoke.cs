@@ -71,8 +71,9 @@ public class DelayedPoke
     {
       if ((self ? zdo : target) is not { } recipient || (!self && recipient == zdo)) return;
       if (!poke.Filter.MatchesCondition(recipient, f)) return;
-      f.SetPokeTargets(poke.Slot, [recipient]);
-      Add(delay, [recipient], poke.GetArgs(f));
+      ZDOID[] recipients = [recipient];
+      f.AddPokeTargets(poke.Slot, recipients);
+      Add(delay, recipients, poke.GetArgs(f));
       return;
     }
     if (self || target != null || connected)
@@ -86,9 +87,9 @@ public class DelayedPoke
         targets.UnionWith(SupportAttach.GetConnnected(zdo));
       targets.RemoveWhere(id => !poke.Filter.MatchesCondition(id, f));
       if (targets.Count == 0) return;
-      f.SetPokeTargets(poke.Slot, [.. targets]);
-      var args = poke.GetArgs(f);
-      Add(delay, [.. targets], args);
+      ZDOID[] recipients = [.. targets];
+      f.AddPokeTargets(poke.Slot, recipients);
+      Add(delay, recipients, poke.GetArgs(f));
     }
   }
   public static void AddGlobal(Poke poke, Vector3 pos, Quaternion rot, Functions f)
