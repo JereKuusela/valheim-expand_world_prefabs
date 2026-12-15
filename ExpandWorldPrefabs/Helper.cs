@@ -15,6 +15,7 @@ public class Helper
   internal static Heightmap.Biome ToBiomeFilter(string value, bool defaultAll, string[] allAltBiomes, out HashSet<string>? altBiomes)
   {
     altBiomes = null;
+    if (value == "") return defaultAll ? (Heightmap.Biome)(-1) : 0;
     List<string> biomes = [];
     foreach (var name in Parse.Split(value))
     {
