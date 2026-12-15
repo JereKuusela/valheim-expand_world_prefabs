@@ -9,8 +9,7 @@ namespace Data;
 // EWP only: player information and counting of nearby objects.
 public partial class ObjectFunctions
 {
-  private Dictionary<int, Dictionary<string, int>>? objectCounts;
-  private Dictionary<string, int> objectTotals = [];
+  private (Dictionary<int, Dictionary<string, int>> Counts, Dictionary<string, int> Totals)? objectCounts;
   private PrefabObject[]? objects;
   public void SetObjectCounts(PrefabObject[] value)
   {
@@ -44,17 +43,13 @@ public partial class ObjectFunctions
   {
     if (RuleContext != null)
       return (RuleContext as ObjectFunctions)?.ResolveRuleObjectCount(value, defaultValue);
-    return value == null ? (objects == null ? "0" : GetObjectTotals().Values.Sum().ToString(CultureInfo.InvariantCulture)) : GetObjectCount(value, defaultValue);
+    if (objects == null) return value == null ? "0" : defaultValue;
+    if (objectCounts == null)
+    {
+      var counts = ObjectsFiltering.GetCounts(objects, zdo, this, out var totals);
+      objectCounts = (counts, totals);
+    }
+    var snapshot = objectCounts.Value;
+    return value == null ? snapshot.Totals.Values.Sum().ToString(CultureInfo.InvariantCulture) : GetCount(snapshot.Counts, snapshot.Totals, value, defaultValue);
   }
-
-  private Dictionary<int, Dictionary<string, int>> GetObjectCounts() => objectCounts ??= objects == null ? [] : ObjectsFiltering.GetCounts(objects, zdo, this, out objectTotals);
-
-  private Dictionary<string, int> GetObjectTotals()
-  {
-    GetObjectCounts();
-    return objectTotals;
-  }
-
-  private string GetObjectCount(string value, string defaultValue) =>
-    objects == null ? defaultValue : GetCount(GetObjectCounts(), objectTotals, value, defaultValue);
 }
