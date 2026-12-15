@@ -1,3 +1,15 @@
+- v1.71
+  - Breaking change: main `data` no longer appies to `spawn`. Use `spawn.data` instead.
+  - Adds support for negative argument indices in functions. Thanks JPValheim!
+  - Adds more graceful error recovery. Thanks JPValheim!
+  - Lots of small optimizations. Thanks JPValheim!
+  - Fixes cleared server side data not being saved. Thanks JPValheim!
+  - Fixes persisted pokes not being cleared properly. Thanks JPValheim!
+  - Fixes custom alt biomes not working. Thanks JPValheim!
+  - Fixes some RPC handlers using wrong arguments. Thanks Maxime!
+  - Fixes wildcard state triggers not working correctly. Thanks Maxime!
+  - Lots of other fixes too by JPValheim and Maxime.
+
 - v1.70
   - Adds condition support for logging. Thanks JPValheim!
   - Fixes conditions evaluating long integer values incorrectly. Thanks Maxime!
@@ -29,21 +41,3 @@
   - Fixes server owned feature not working correctly. Thanks Maxime!
   - Fixes server side data not being saved correctly. Thanks Maxime!
   - Fixes delayed ownership being non-deterministic (possibly fixes rare edge cases).
-
-- v1.65
-  - Adds wildcard support to `locations` and `bannedLocations` fields. Thanks Zeall!
-  - Adds wildcard support to conditions. Thanks Zeall!
-  - Adds support for getting "Server chat" name from Server Devcommands mod. Thanks Zeall!
-  - Fixes single letter not working as datetime format. Thanks Zeall!
-  - Fixes attaching not working. Thanks Zeall!
-  - Fixes `bannedKeys` not working correctly with multiple keys. Thanks Zeall!
-  - Fixes wildcards not working on hash data type. Thanks Zeall!
-
-- v1.64
-  - Improves `<pokecount>` to allow getting count of specific poke. Thanks Zeall!
-  - Improves `<pokecount>` to support value groups. Thanks Zeall!
-  - Fixes item custom data not working on filters. Thanks Zeall!
-  - Fixes `drops` not working if the server has no build cost. Thanks Zeall!
-  - Fixes data changes by EWP not triggering `change` even when `triggerRules` was set. Thanks Zeall!
-  - Fixes `<pokecount>` not working like `<objectcount>`. Thanks Zeall!
-  - Fixes items data to use inventory size of the created object (instead of the original object). Thanks Zeall!
