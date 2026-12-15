@@ -158,6 +158,7 @@ internal static class TerrainManager
     }
     size = from.ReadInt();
     to.Write(size);
+    width = (int)Math.Sqrt(size);
     for (int index = 0; index < size; index++)
     {
       var wasModified = from.ReadBool();
