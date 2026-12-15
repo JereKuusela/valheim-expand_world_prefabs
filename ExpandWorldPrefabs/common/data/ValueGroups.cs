@@ -100,6 +100,7 @@ public static class ValueGroups
     if (DefaultGroups.Count > 0) return;
     if (!ZNetScene.instance) return;
     ComponentsByPrefab.Clear();
+    HashSet<UnityEngine.GameObject>? registeredItems = null;
     foreach (var prefab in ZNetScene.instance.m_namedPrefabs.Values)
     {
       if (!prefab) continue;
@@ -126,7 +127,7 @@ public static class ValueGroups
               AddDefault(added, $"material_{requirement.m_resItem.gameObject.name}", prefabName);
         if (component is WearNTear wearNTear)
           AddDefault(added, $"material_{wearNTear.m_materialType}", prefabName);
-        if (component is ItemDrop item && ObjectDB.instance.m_items.Contains(prefab))
+        if (component is ItemDrop item && (registeredItems ??= new(ObjectDB.instance.m_items)).Contains(prefab))
           AddDefault(added, $"itemtype_{item.m_itemData.m_shared.m_itemType}", prefabName);
       }
     }
