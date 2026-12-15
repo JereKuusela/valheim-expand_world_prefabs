@@ -7,12 +7,15 @@ internal sealed partial class TerrainState
 {
   internal int Apply(Vector3 pos, TerrainOp.Settings settings)
   {
-    // TerrainComp mutates its delta arrays but does not rebuild Heightmap
-    // until every action in this operation has finished. Preserve that
-    // ordering by sampling the rendered heights once for this transaction.
-    var sampledHeights = new float[ReferenceHeights.Count];
-    for (var index = 0; index < sampledHeights.Length; index++)
-      sampledHeights[index] = CurrentHeight(index);
+    // TerrainComp reads the original heights until the operation finishes.
+    var heightActions = (settings.m_level ? 1 : 0) + (settings.m_raise ? 1 : 0) + (settings.m_smooth ? 1 : 0);
+    float[]? sampledHeights = null;
+    if (heightActions > 1 || (heightActions == 1 && settings.m_paintCleared && settings.m_paintHeightCheck))
+    {
+      sampledHeights = new float[ReferenceHeights.Count];
+      for (var index = 0; index < sampledHeights.Length; index++)
+        sampledHeights[index] = CurrentHeight(index);
+    }
     var changed = 0;
     if (settings.m_level)
       changed += Level(pos + Vector3.up * settings.m_levelOffset, settings.m_levelRadius, settings.m_square, sampledHeights);
@@ -25,7 +28,7 @@ internal sealed partial class TerrainState
     return changed;
   }
 
-  private int Level(Vector3 pos, float radius, bool square, float[] sampledHeights)
+  private int Level(Vector3 pos, float radius, bool square, float[]? sampledHeights)
   {
     WorldToVertex(pos, false, out var centerX, out var centerY);
     var localY = pos.y - Center.y;
@@ -39,7 +42,7 @@ internal sealed partial class TerrainState
         if (!square && Vector2.Distance(new(centerX, centerY), new(x, y)) > scaledRadius) continue;
         if (!InBounds(x, y)) continue;
         var index = y * Pitch + x;
-        var delta = localY - sampledHeights[index] + SmoothDelta[index];
+        var delta = localY - (sampledHeights?[index] ?? CurrentHeight(index)) + SmoothDelta[index];
         var level = Mathf.Clamp(LevelDelta[index] + delta, -LevelLimit, LevelLimit);
         if (!ModifiedHeight[index] || level != LevelDelta[index] || SmoothDelta[index] != 0f)
           changed++;
@@ -51,7 +54,7 @@ internal sealed partial class TerrainState
     return changed;
   }
 
-  private int Raise(Vector3 pos, float radius, float delta, bool square, float power, float[] sampledHeights)
+  private int Raise(Vector3 pos, float radius, float delta, bool square, float power, float[]? sampledHeights)
   {
     WorldToVertex(pos, false, out var centerX, out var centerY);
     var localY = pos.y - Center.y;
@@ -74,7 +77,8 @@ internal sealed partial class TerrainState
             if (power != 1f) falloff = Mathf.Pow(falloff, power);
           }
         }
-        var current = sampledHeights[y * Pitch + x];
+        var index = y * Pitch + x;
+        var current = sampledHeights?[index] ?? CurrentHeight(index);
         var appliedDelta = delta * falloff;
         var target = localY + appliedDelta;
         if (delta < 0f && target > current) continue;
@@ -83,7 +87,6 @@ internal sealed partial class TerrainState
           if (target < current) continue;
           if (target > current + appliedDelta) target = current + appliedDelta;
         }
-        var index = y * Pitch + x;
         var adjustment = target - current + SmoothDelta[index];
         var level = Mathf.Clamp(LevelDelta[index] + adjustment, -LevelLimit, LevelLimit);
         if (!ModifiedHeight[index] || level != LevelDelta[index] || SmoothDelta[index] != 0f)
@@ -96,7 +99,7 @@ internal sealed partial class TerrainState
     return changed;
   }
 
-  private int Smooth(Vector3 pos, float radius, bool square, float power, float[] sampledHeights)
+  private int Smooth(Vector3 pos, float radius, bool square, float power, float[]? sampledHeights)
   {
     WorldToVertex(pos, false, out var centerX, out var centerY);
     var targetHeight = pos.y - Center.y;
@@ -113,7 +116,7 @@ internal sealed partial class TerrainState
         var ratio = distance / scaledRadius;
         ratio = power == 3f ? ratio * ratio * ratio : Mathf.Pow(ratio, power);
         var index = y * Pitch + x;
-        var current = sampledHeights[index];
+        var current = sampledHeights?[index] ?? CurrentHeight(index);
         var adjustment = Mathf.Lerp(current, targetHeight, 1f - ratio) - current;
         var smooth = Mathf.Clamp(SmoothDelta[index] + adjustment, -SmoothLimit, SmoothLimit);
         if (!ModifiedHeight[index] || smooth != SmoothDelta[index])
@@ -125,7 +128,7 @@ internal sealed partial class TerrainState
     return changed;
   }
 
-  private int Paint(Vector3 pos, TerrainOp.Settings settings, float[] sampledHeights)
+  private int Paint(Vector3 pos, TerrainOp.Settings settings, float[]? sampledHeights)
   {
     var worldPos = pos;
     worldPos.x -= 0.5f;
@@ -142,7 +145,7 @@ internal sealed partial class TerrainState
       {
         if (!InBounds(x, y)) continue;
         var index = y * Pitch + x;
-        if (settings.m_paintHeightCheck && sampledHeights[index] > height) continue;
+        if (settings.m_paintHeightCheck && (sampledHeights?[index] ?? CurrentHeight(index)) > height) continue;
         var distance = Vector2.Distance(new(centerX, centerY), new(x, y));
         var strength = Mathf.Pow(1f - Mathf.Clamp01(distance / radius), 0.1f);
         var color = Color.Lerp(PaintMask[index], target, strength);
