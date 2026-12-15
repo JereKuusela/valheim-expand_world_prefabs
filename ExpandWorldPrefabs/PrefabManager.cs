@@ -286,45 +286,52 @@ public class Manager
   }
   private static void SpawnDrops(ZDO source, GameObject obj)
   {
+    var previousSkip = HandleCreated.Skip;
     HandleCreated.Skip = true;
-    if (obj.TryGetComponent<DropOnDestroyed>(out var drop))
+    try
     {
-      drop.OnDestroyed();
-    }
-    if (obj.TryGetComponent<CharacterDrop>(out var characterDrop))
-    {
-      characterDrop.m_character = obj.GetComponent<Character>();
-      if (characterDrop.m_character)
-        characterDrop.OnDeath();
-    }
-    if (obj.TryGetComponent<Ragdoll>(out var ragdoll))
-      ragdoll.SpawnLoot(ragdoll.GetAverageBodyPosition());
-    if (obj.TryGetComponent<Piece>(out var piece))
-    {
-      if (obj.TryGetComponent<Plant>(out var _))
+      if (obj.TryGetComponent<DropOnDestroyed>(out var drop))
       {
-        foreach (Piece.Requirement requirement in piece.m_resources)
-          requirement.m_recover = true;
+        drop.OnDestroyed();
       }
-      var zs = ZoneSystem.instance;
-      var key = piece.FreeBuildKey();
-      var free = zs.m_globalKeysEnums.Remove(key);
-      piece.DropResources();
-      if (free) zs.m_globalKeysEnums.Add(key);
+      if (obj.TryGetComponent<CharacterDrop>(out var characterDrop))
+      {
+        characterDrop.m_character = obj.GetComponent<Character>();
+        if (characterDrop.m_character)
+          characterDrop.OnDeath();
+      }
+      if (obj.TryGetComponent<Ragdoll>(out var ragdoll))
+        ragdoll.SpawnLoot(ragdoll.GetAverageBodyPosition());
+      if (obj.TryGetComponent<Piece>(out var piece))
+      {
+        if (obj.TryGetComponent<Plant>(out var _))
+        {
+          foreach (Piece.Requirement requirement in piece.m_resources)
+            requirement.m_recover = true;
+        }
+        var zs = ZoneSystem.instance;
+        var key = piece.FreeBuildKey();
+        var free = zs.m_globalKeysEnums.Remove(key);
+        piece.DropResources();
+        if (free) zs.m_globalKeysEnums.Add(key);
+      }
+      if (obj.TryGetComponent<TreeBase>(out var tree))
+      {
+        var items = tree.m_dropWhenDestroyed.GetDropList();
+        foreach (var item in items)
+          CreateDrop(source, item);
+      }
+      if (obj.TryGetComponent<TreeLog>(out var log))
+      {
+        var items = log.m_dropWhenDestroyed.GetDropList();
+        foreach (var item in items)
+          CreateDrop(source, item);
+      }
     }
-    if (obj.TryGetComponent<TreeBase>(out var tree))
+    finally
     {
-      var items = tree.m_dropWhenDestroyed.GetDropList();
-      foreach (var item in items)
-        CreateDrop(source, item);
+      HandleCreated.Skip = previousSkip;
     }
-    if (obj.TryGetComponent<TreeLog>(out var log))
-    {
-      var items = log.m_dropWhenDestroyed.GetDropList();
-      foreach (var item in items)
-        CreateDrop(source, item);
-    }
-    HandleCreated.Skip = false;
   }
 
   public static void CreateDrop(ZDO source, GameObject item)
@@ -338,10 +345,17 @@ public class Manager
     var data = DataHelper.Get(dataName);
     if (data == null) return;
     var items = data.GenerateItems(f, (Vector2i)new(10000, 10000));
+    var previousSkip = HandleCreated.Skip;
     HandleCreated.Skip = true;
-    foreach (var item in items)
-      item.Spawn(zdo, f);
-    HandleCreated.Skip = false;
+    try
+    {
+      foreach (var item in items)
+        item.Spawn(zdo, f);
+    }
+    finally
+    {
+      HandleCreated.Skip = previousSkip;
+    }
   }
   public static void Poke(Rule info, ZDO zdo, Functions f)
   {
