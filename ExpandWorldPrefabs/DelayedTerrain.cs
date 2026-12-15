@@ -17,7 +17,7 @@ public class DelayedTerrain
   private readonly float Size;
   private readonly TerrainOp.Settings Settings;
   private readonly float ResetRadius;
-  private HashSet<Vector2s>? PendingZones;
+  private List<Vector2s>? PendingZones;
   private int Attempt;
 
   private DelayedTerrain(double due, Vector3 pos, float size, TerrainOp.Settings settings, float resetRadius)
@@ -48,11 +48,11 @@ public class DelayedTerrain
     {
       Attempt++;
       PendingZones = TerrainManager.Modify(Pos, Size, Settings, ResetRadius, PendingZones);
-      if (PendingZones.Count == 0) return true;
+      if (PendingZones == null) return true;
       if (Attempt >= MaximumAttempts)
       {
         Log.Warning("Terrain operation failed after " + Attempt + " attempts. Pending zones: " +
-          string.Join(";", PendingZones.OrderBy(zone => zone.x).ThenBy(zone => zone.y).Select(zone => $"{zone.x},{zone.y}")) + ".");
+          string.Join(";", PendingZones.Select(zone => $"{zone.x},{zone.y}")) + ".");
         return true;
       }
       Due = ZNet.instance.m_netTime + RetryIntervalSeconds;

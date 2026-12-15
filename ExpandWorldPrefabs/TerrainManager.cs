@@ -8,50 +8,27 @@ namespace ExpandWorld.Prefab;
 
 internal static class TerrainManager
 {
-  internal static HashSet<Vector2s> Modify(Vector3 pos, float radius, TerrainOp.Settings settings, float resetRadius,
-    HashSet<Vector2s>? onlyZones = null)
+  internal static List<Vector2s>? Modify(Vector3 pos, float radius, TerrainOp.Settings settings, float resetRadius,
+    List<Vector2s>? pendingZones = null)
   {
-    // Terrain may have to be modified in multiple zones.
-    var corner1 = pos + new Vector3(radius, 0, radius);
-    var corner2 = pos + new Vector3(-radius, 0, -radius);
-    var corner3 = pos + new Vector3(-radius, 0, radius);
-    var corner4 = pos + new Vector3(radius, 0, -radius);
-    var zone1 = ZoneSystem.GetZone(corner1);
-    var zone2 = ZoneSystem.GetZone(corner2);
-    var zone3 = ZoneSystem.GetZone(corner3);
-    var zone4 = ZoneSystem.GetZone(corner4);
-    var startI = Mathf.Min(zone1.x, zone2.x, zone3.x, zone4.x);
-    var endI = Mathf.Max(zone1.x, zone2.x, zone3.x, zone4.x);
-    var startJ = Mathf.Min(zone1.y, zone2.y, zone3.y, zone4.y);
-    var endJ = Mathf.Max(zone1.y, zone2.y, zone3.y, zone4.y);
-
-    var retryZones = new HashSet<Vector2s>();
-    for (var i = startI; i <= endI; i++)
-    {
-      for (var j = startJ; j <= endJ; j++)
-      {
-        var zone = new Vector2s(i, j);
-        if (onlyZones != null && !onlyZones.Contains(zone))
-          continue;
-        TerrainZoneResult result;
-        if (!ZoneSystem.instance.IsZoneGenerated(zone))
-        {
-          result = new(false, "zone-not-generated");
-          retryZones.Add(zone);
-        }
-        else
-        {
-          result = ModifyZone(pos, zone, settings, resetRadius);
-        }
-        if (!result.Success)
-          retryZones.Add(zone);
-      }
-    }
-    return retryZones;
+    List<Vector2s>? retries = null;
+    foreach (var zone in pendingZones ?? GetZones(pos, radius))
+      if (!ZoneSystem.instance.IsZoneGenerated(zone) || !ModifyZone(pos, zone, settings, resetRadius).Success)
+        (retries ??= []).Add(zone);
+    return retries;
   }
 
   internal static bool GenerateCompilers(Vector3 pos, float radius)
   {
+    var created = false;
+    foreach (var zone in GetZones(pos, radius))
+      if (ZoneSystem.instance.IsZoneGenerated(zone))
+        created |= GenerateCompiler(zone);
+    return created;
+  }
+
+  private static IEnumerable<Vector2s> GetZones(Vector3 pos, float radius)
+  {
     var corner1 = pos + new Vector3(radius, 0, radius);
     var corner2 = pos + new Vector3(-radius, 0, -radius);
     var corner3 = pos + new Vector3(-radius, 0, radius);
@@ -65,17 +42,9 @@ internal static class TerrainManager
     var startJ = Mathf.Min(zone1.y, zone2.y, zone3.y, zone4.y);
     var endJ = Mathf.Max(zone1.y, zone2.y, zone3.y, zone4.y);
 
-    var created = false;
     for (var i = startI; i <= endI; i++)
-    {
       for (var j = startJ; j <= endJ; j++)
-      {
-        var zone = new Vector2s(i, j);
-        if (!ZoneSystem.instance.IsZoneGenerated(zone)) continue;
-        created |= GenerateCompiler(zone);
-      }
-    }
-    return created;
+        yield return new(i, j);
   }
 
   private static TerrainZoneResult ModifyZone(Vector3 pos, Vector2s zone, TerrainOp.Settings settings, float resetRadius)
