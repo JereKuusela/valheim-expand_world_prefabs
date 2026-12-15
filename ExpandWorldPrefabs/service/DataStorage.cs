@@ -71,7 +71,7 @@ public class DataStorage
     var wildIndex = key.IndexOf('*');
     if (wildIndex < 0)
     {
-      var newValue = Parse.Long(GetValue(key, "0"), 0) + amount;
+      var newValue = (Database.TryGetValue(key, out var current) ? Parse.Long(current, 0) : 0) + amount;
       SetValueSub(key, newValue.ToString());
       return newValue.ToString();
     }

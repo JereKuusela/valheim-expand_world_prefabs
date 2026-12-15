@@ -89,8 +89,7 @@ public static class PokeTimers
       {
         // Consume before dispatch: a throwing recipient must not replay earlier recipients.
         Remove(entry);
-        if (ZDOMan.instance.GetZDO(entry.Id) != null)
-          Manager.Handle(ActionType.Poke, entry.Args, entry.Id);
+        Manager.Handle(ActionType.Poke, entry.Args, entry.Id);
         return null;
       });
     }
