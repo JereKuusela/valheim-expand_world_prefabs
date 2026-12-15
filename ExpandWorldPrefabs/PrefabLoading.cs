@@ -93,7 +93,9 @@ public class Loading
         maxTerrainHeight = DataValue.Float(split.Value);
       }
     }
-    var allAltBiomes = AltBiomeList.m_altBiomes.Select(ab => ab.m_name).ToArray();
+    string[] allAltBiomes = data.biomes == "" && data.bannedBiomes == ""
+      ? []
+      : AltBiomeList.m_altBiomes.Select(ab => ab.m_name).ToArray();
     var logSources = data.log?.Normalize(data.logFile, message =>
       Log.Warning("Rule " + data.prefab + " (" + data.type + "): " + message));
     return [.. types.Select(t =>
