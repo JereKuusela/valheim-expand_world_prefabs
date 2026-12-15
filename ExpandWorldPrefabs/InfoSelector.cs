@@ -41,10 +41,10 @@ public class InfoSelector
     var day = EnvMan.IsDay();
     float? altitude = null;
     Heightmap.Biome? biome = null;
-    var candidates = data
+    var candidates = RuleArguments.Candidates(data, args)
       .Where(d =>
       {
-        if (!CheckArgs(d, args)) return false;
+        if (!RuleArguments.Match(d, args)) return false;
         if (d.Biomes == (Heightmap.Biome)(-1) && d.BannedBiomes == 0) return true;
         var current = biome ??= WorldGenerator.instance.GetBiome(pos);
         return ((d.Biomes & current) == current || d.AltBiomes != null) && (d.BannedBiomes & current) == 0;
@@ -245,15 +245,6 @@ public class InfoSelector
     }
     return null;
   }
-  private static bool CheckArgs(Rule info, string[] args)
-  {
-    if (info.Args.Length == 0) return true;
-    if (info.Args.Length > args.Length) return false;
-    for (int i = 0; i < info.Args.Length; i++)
-      if (!Helper.CheckWild(info.Args[i], args[i])) return false;
-    return true;
-
-  }
   internal static bool CheckBiomes(Rule data, Heightmap.Biome biome, List<AltBiome> altBiomes) =>
     ((data.Biomes & biome) == biome || HasAltBiome(data.AltBiomes, altBiomes))
     && (data.BannedBiomes & biome) == 0
@@ -309,7 +300,7 @@ public class InfoSelector
     float? distance = null;
     float? altitude = null;
     var linq = data
-      .Where(d => CheckArgs(d, args))
+      .Where(d => RuleArguments.Match(d, args))
       .Where(d => remove == (d.Remove?.GetBool(f) == true))
       .Where(d => d.Day?.GetBool(f) != false || !day)
       .Where(d => d.Night?.GetBool(f) != false || day)
