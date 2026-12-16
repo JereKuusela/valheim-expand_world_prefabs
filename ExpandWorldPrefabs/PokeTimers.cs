@@ -99,13 +99,14 @@ public static class PokeTimers
   // Batch mutations per target; ServerSideData writes the combined payload during ZDO.Save.
   public static void Flush()
   {
+    ZPackage? pkg = null;
     foreach (var id in Dirty)
     {
       var target = ZDOMan.instance.GetZDO(id);
       if (target != null && target.m_uid == id && target.Persistent)
       {
         if (ByTarget.TryGetValue(id, out var entries))
-          ServerSideData.SetOwnedBytes(target, StorageHash, Encode(entries));
+          ServerSideData.SetOwnedBytes(target, StorageHash, Encode(entries, pkg ??= new()));
         else
           ServerSideData.RemoveBytes(target, StorageHash);
       }
@@ -113,9 +114,9 @@ public static class PokeTimers
     Dirty.Clear();
   }
 
-  private static byte[] Encode(List<Entry> entries)
+  private static byte[] Encode(List<Entry> entries, ZPackage pkg)
   {
-    ZPackage pkg = new();
+    pkg.Clear();
     pkg.Write(Format); pkg.Write(entries.Count);
     foreach (var entry in entries)
     {
