@@ -15,6 +15,8 @@ public partial class Functions
     "saveconfig" => SaveConfig(value),
     "modconfig" => ExpandWorld.Prefab.ConfigManager.GetMod(value) ?? "",
     "savemodconfig" => ExpandWorld.Prefab.ConfigManager.SetMod(value) ?? "",
+    "hashonly" => ExpandWorld.Prefab.Api.ResolveValueFunction(key, value) ??
+      ExecuteCodeWithValue(key, value) ?? ZdoHelper.HashOnly(value).ToString(),
     _ => ExpandWorld.Prefab.Api.ResolveValueFunction(key, value),
   };
   // Input is section_name_value.

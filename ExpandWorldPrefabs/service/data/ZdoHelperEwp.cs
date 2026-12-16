@@ -17,6 +17,8 @@ public static partial class ZdoHelper
   }
   public static bool IsServerSideHash(int hash) => ServerSideHashes.Contains(hash);
 
+  internal static int HashOnly(string key) => HashKey(key);
+
   public static byte[]? TryGetBytes(ZDO zdo, int value)
   {
     if (ServerSideData.ShouldUse(value) && ServerSideData.TryGetBytes(zdo.m_uid, value, out var serverValue)) return serverValue;
