@@ -234,6 +234,11 @@ public class Loading
   private static Object[] ParseObjects(ObjectYaml[] objects) => [.. objects.Select(s => new Object(s))];
   private static Tuple<Poke[]?, Poke[]?> ParsePokes(PokeYaml[] objects)
   {
+    if (objects.Length == 1)
+    {
+      var poke = new Poke(objects[0]) { Slot = 1 };
+      return poke.Weight == null ? new([poke], null) : new(null, [poke]);
+    }
     var allPokes = objects.Select((s, i) => new Poke(s) { Slot = i + 1 }).ToArray();
     var pokes = allPokes.Where(s => s.Weight == null).ToArray();
     if (pokes.Length == 0)
