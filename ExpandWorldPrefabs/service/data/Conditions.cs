@@ -246,6 +246,14 @@ public static class Conditions
       value = "";
       nextIndex = index;
       var quote = condition[index];
+      var end = condition.IndexOf(quote, index + 1);
+      if (end < 0) return false;
+      if (condition.IndexOf('\\', index + 1, end - index - 1) < 0)
+      {
+        value = condition.Substring(index + 1, end - index - 1);
+        nextIndex = end + 1;
+        return true;
+      }
       var chars = new List<char>();
       var escaped = false;
       for (var i = index + 1; i < condition.Length; ++i)
