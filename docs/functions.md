@@ -71,6 +71,7 @@ For missing object data, the default value can be set by adding `=value`. For ex
 - `<findlower_X>`: Returns the lowercase letters in text X.
 - `<findupper_X>`: Returns the uppercase letters in text X.
 - `<hashof_X>`: Returns hash of the text X.
+- `<hashonly_X>` returns the same number as `<hashof_X>` without registering X for `textof` or as a field name. Use it for calculations such as staggering delays by object ID.
 - `<left_X_Y>`: Returns the leftmost Y characters of text X.
 - `<len_X>`: Returns length of the text X.
 - `<lower_X>`: Returns lower case of the text X.
