@@ -228,6 +228,14 @@ public class InfoSelector
       if (weight >= 1f) return rule;
       return Random.Range(0f, Mathf.Max(1f, weight)) - weight <= 0f ? rule : null;
     }
+    if (valid.Length == 2)
+    {
+      var first = valid[0].Weight?.Get(f) ?? 1f;
+      var second = valid[1].Weight?.Get(f) ?? 1f;
+      var roll = Random.Range(0f, Mathf.Max(1f, (float)(0d + first + second))) - first;
+      if (roll <= 0f) return valid[0];
+      return roll - second <= 0f ? valid[1] : null;
+    }
     var weights = new float[valid.Length];
     double sum = 0;
     for (int i = 0; i < valid.Length; i++)
