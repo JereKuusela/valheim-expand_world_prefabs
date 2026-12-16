@@ -37,7 +37,18 @@ public class ObjectsFiltering
       var zdos = ZDOMan.instance.m_objectsByID.Values;
       return GetObjects(limit, zdos, objects, f, self, random, connected);
     }
-    var zdoLists = GetSectorIndices(objects);
+    var bounds = GetSectorBounds(objects);
+    if (bounds.Min.x == bounds.Max.x && bounds.Min.y == bounds.Max.y)
+    {
+      var manager = ZDOMan.instance;
+      var sector = ZoneSystem.SectorToIndex(bounds.Min.x, bounds.Min.y);
+      IEnumerable<ZDO>? candidates = manager.m_objectsBySector[sector.Sector];
+      if (manager.m_portalObjects.TryGetValue(sector, out var portals))
+        candidates = candidates?.Concat(portals) ?? portals;
+      return candidates == null ? [] : GetObjects(limit, candidates, objects, f, self, random, connected);
+    }
+    List<List<ZDO>> zdoLists = [];
+    AddSectors(bounds, zdoLists);
     return GetObjects(limit, zdoLists.SelectMany(z => z), objects, f, self, random, connected);
   }
   internal static ZDOID[] GetObjects(int limit, IEnumerable<ZDO> zdos, Object objects, Functions f, ZDOID? self, bool random, HashSet<ZDOID>? connected)
