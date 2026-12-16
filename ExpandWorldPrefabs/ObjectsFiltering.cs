@@ -207,6 +207,9 @@ public class ObjectsFiltering
   {
     if (objects.Length == 1) return GetSectorIndices(objects[0]);
     if (objects.Length == 0) return [];
+    if (objects.Length == 2 && objects[0].MaxDistance == objects[1].MaxDistance &&
+        objects[0].CachedPosition.Equals(objects[1].CachedPosition))
+      return GetSectorIndices(objects[0]);
     List<List<ZDO>> zdoLists = [];
     HashSet<uint> handled = [];
     var previous = GetSectorBounds(objects[0]);
