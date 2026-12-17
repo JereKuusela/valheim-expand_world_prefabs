@@ -182,6 +182,13 @@ public class ObjectsFiltering
   {
     return objects.All(o => zdos.Any(z => o.IsValid(z, f, self)));
   }
+  private static Object? FirstMatching(Object[] objects, ZDO z, Functions f, ZDOID? self)
+  {
+    foreach (var o in objects)
+      if (o.IsValid(z, f, self)) return o;
+    return null;
+  }
+
   private static bool HasLimitObjects(List<List<ZDO>> zdoLists, ValueRange<int> limit, Object[] objects, ZDOID? self, Functions f)
   {
     var counter = 0;
@@ -190,7 +197,7 @@ public class ObjectsFiltering
     {
       foreach (var z in list)
       {
-        var valid = objects.FirstOrDefault(o => o.IsValid(z, f, self));
+        var valid = FirstMatching(objects, z, f, self);
         if (valid == null) continue;
         counter += valid.Weight;
         if (useMax && limit.Max < counter) return false;
@@ -206,7 +213,7 @@ public class ObjectsFiltering
     var useMax = limit.Max > 0;
     foreach (var z in zdos)
     {
-      var valid = objects.FirstOrDefault(o => o.IsValid(z, f, self));
+      var valid = FirstMatching(objects, z, f, self);
       if (valid == null) continue;
       counter += valid.Weight;
       if (useMax && limit.Max < counter) return false;
