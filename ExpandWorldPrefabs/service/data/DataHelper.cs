@@ -79,6 +79,9 @@ public class DataHelper
   public static string GetGlobalKey(string key)
   {
     var lower = key.ToLowerInvariant();
-    return ZoneSystem.instance.m_globalKeysValues.FirstOrDefault(kvp => kvp.Key.ToLowerInvariant() == lower).Value ?? "0";
+    foreach (var kvp in ZoneSystem.instance.m_globalKeysValues)
+      if (kvp.Key.ToLowerInvariant() == lower)
+        return kvp.Value ?? "0";
+    return "0";
   }
 }
