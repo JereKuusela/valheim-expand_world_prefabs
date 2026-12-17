@@ -38,7 +38,7 @@ public class InfoSelector
   {
     if (data.Count == 0) return null;
     float? distance = null;
-    var day = EnvMan.IsDay();
+    bool? day = null;
     float? altitude = null;
     Heightmap.Biome? biome = null;
     var candidates = RuleArguments.Candidates(data, args)
@@ -49,8 +49,8 @@ public class InfoSelector
         var current = biome ??= WorldGenerator.instance.GetBiome(pos);
         return ((d.Biomes & current) == current || d.AltBiomes != null) && (d.BannedBiomes & current) == 0;
       })
-      .Where(d => d.Day?.GetBool(f) != false || !day)
-      .Where(d => d.Night?.GetBool(f) != false || day)
+      .Where(d => d.Day?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == false)
+      .Where(d => d.Night?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == true)
       .Where(d =>
         (d.MinDistance == null || !d.MinDistance.TryGet(f, out var min) || min < (distance ??= Utils.LengthXZ(pos))) &&
         (d.MaxDistance == null || !d.MaxDistance.TryGet(f, out var max) || max >= (distance ??= Utils.LengthXZ(pos))))
@@ -304,14 +304,14 @@ public class InfoSelector
   private static Rule[]? SelectGlobalInfos(List<Rule> data, string[] args, Functions f, Vector3 pos, bool remove)
   {
     if (data.Count == 0) return null;
-    var day = EnvMan.IsDay();
+    bool? day = null;
     float? distance = null;
     float? altitude = null;
     var linq = data
       .Where(d => RuleArguments.Match(d, args))
       .Where(d => remove == (d.Remove?.GetBool(f) == true))
-      .Where(d => d.Day?.GetBool(f) != false || !day)
-      .Where(d => d.Night?.GetBool(f) != false || day)
+      .Where(d => d.Day?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == false)
+      .Where(d => d.Night?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == true)
       .Where(d =>
         (d.MinDistance == null || (distance ??= Utils.LengthXZ(pos)) >= d.MinDistance.Get(f)) &&
         (d.MaxDistance == null || (distance ??= Utils.LengthXZ(pos)) < d.MaxDistance.Get(f)))
