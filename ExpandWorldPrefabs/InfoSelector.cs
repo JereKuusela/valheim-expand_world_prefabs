@@ -41,33 +41,32 @@ public class InfoSelector
     bool? day = null;
     float? altitude = null;
     Heightmap.Biome? biome = null;
-    var candidates = RuleArguments.Candidates(data, args)
-      .Where(d =>
+    var candidates = RuleArguments.Candidates(data, args).Where(d =>
+    {
+      if (!RuleArguments.Match(d, args)) return false;
+      if (d.Biomes != (Heightmap.Biome)(-1) || d.BannedBiomes != 0)
       {
-        if (!RuleArguments.Match(d, args)) return false;
-        if (d.Biomes == (Heightmap.Biome)(-1) && d.BannedBiomes == 0) return true;
         var current = biome ??= WorldGenerator.instance.GetBiome(pos);
-        return ((d.Biomes & current) == current || d.AltBiomes != null) && (d.BannedBiomes & current) == 0;
-      })
-      .Where(d => d.Day?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == false)
-      .Where(d => d.Night?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == true)
-      .Where(d =>
-        (d.MinDistance == null || !d.MinDistance.TryGet(f, out var min) || min < (distance ??= Utils.LengthXZ(pos))) &&
-        (d.MaxDistance == null || !d.MaxDistance.TryGet(f, out var max) || max >= (distance ??= Utils.LengthXZ(pos))))
-      .Where(d => d.MinY == null || !d.MinY.TryGet(f, out var v) || v < pos.y)
-      .Where(d => d.MaxY == null || !d.MaxY.TryGet(f, out var v) || v >= pos.y)
-      .Where(d => d.MinX == null || !d.MinX.TryGet(f, out var v) || v < pos.x)
-      .Where(d => d.MaxX == null || !d.MaxX.TryGet(f, out var v) || v >= pos.x)
-      .Where(d => d.MinZ == null || !d.MinZ.TryGet(f, out var v) || v < pos.z)
-      .Where(d => d.MaxZ == null || !d.MaxZ.TryGet(f, out var v) || v >= pos.z)
-      .Where(d =>
-        (d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var min) || min < (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel)) &&
-        (d.MaxAltitude == null || !d.MaxAltitude.TryGet(f, out var max) || max >= (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel)))
-      .Where(d => Helper.HasEveryGlobalKey(d.GlobalKeys, f))
-      .Where(d => !Helper.HasAnyGlobalKey(d.BannedGlobalKeys, f))
-      .Where(d => DataStorage.HasEveryKey(d.Keys, f))
-      .Where(d => !DataStorage.HasAnyKey(d.BannedKeys, f))
-      .Where(d => d.Condition == null || d.Condition.Evaluate(f));
+        if (((d.Biomes & current) != current && d.AltBiomes == null) || (d.BannedBiomes & current) != 0) return false;
+      }
+      return (d.Day?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == false)
+        && (d.Night?.GetBool(f) != false || (day ??= EnvMan.IsDay()) == true)
+        && (d.MinDistance == null || !d.MinDistance.TryGet(f, out var minDistance) || minDistance < (distance ??= Utils.LengthXZ(pos)))
+        && (d.MaxDistance == null || !d.MaxDistance.TryGet(f, out var maxDistance) || maxDistance >= (distance ??= Utils.LengthXZ(pos)))
+        && (d.MinY == null || !d.MinY.TryGet(f, out var minY) || minY < pos.y)
+        && (d.MaxY == null || !d.MaxY.TryGet(f, out var maxY) || maxY >= pos.y)
+        && (d.MinX == null || !d.MinX.TryGet(f, out var minX) || minX < pos.x)
+        && (d.MaxX == null || !d.MaxX.TryGet(f, out var maxX) || maxX >= pos.x)
+        && (d.MinZ == null || !d.MinZ.TryGet(f, out var minZ) || minZ < pos.z)
+        && (d.MaxZ == null || !d.MaxZ.TryGet(f, out var maxZ) || maxZ >= pos.z)
+        && (d.MinAltitude == null || !d.MinAltitude.TryGet(f, out var minAltitude) || minAltitude < (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel))
+        && (d.MaxAltitude == null || !d.MaxAltitude.TryGet(f, out var maxAltitude) || maxAltitude >= (altitude ??= pos.y - ZoneSystem.instance.m_waterLevel))
+        && Helper.HasEveryGlobalKey(d.GlobalKeys, f)
+        && !Helper.HasAnyGlobalKey(d.BannedGlobalKeys, f)
+        && DataStorage.HasEveryKey(d.Keys, f)
+        && !DataStorage.HasAnyKey(d.BannedKeys, f)
+        && (d.Condition == null || d.Condition.Evaluate(f));
+    });
     // Minor optimization to resolve simpler checks first (not measured).
     Rule[] linq = [.. candidates];
     if (linq.Length == 0) return null;
