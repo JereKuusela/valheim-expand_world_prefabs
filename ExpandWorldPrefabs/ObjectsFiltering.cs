@@ -105,6 +105,8 @@ public class ObjectsFiltering
       else
         return HasLimitObjects(zdos, l, objects, zdo.m_uid, f);
     }
+    if (l == null && objects.Length == 1)
+      return HasObject(objects[0], zdo.m_uid, f);
     var zdoLists = GetSectorIndices(objects);
     if (l == null)
       return HasAllObjects(zdoLists, objects, zdo.m_uid, f);
@@ -112,25 +114,7 @@ public class ObjectsFiltering
       return HasLimitObjects(zdoLists, l, objects, zdo.m_uid, f);
   }
   public static bool HasNotNearby(IRangeIntValue? limit, Object[] objects, ZDO zdo, Functions f)
-  {
-    if (objects.Length == 0) return true;
-    foreach (var o in objects) o.Roll(f, zdo);
-    var l = limit?.Get(f);
-    // Match the broad-search strategy used by HasNearby and GetNearby.
-    // Large absence checks must not enumerate a square of empty sectors.
-    if (HasLargeRadius(objects))
-    {
-      var zdos = ZDOMan.instance.m_objectsByID.Values;
-      return l == null
-        ? !HasAllObjects(zdos, objects, zdo.m_uid, f)
-        : !HasLimitObjects(zdos, l, objects, zdo.m_uid, f);
-    }
-    var zdoLists = GetSectorIndices(objects);
-    if (l == null)
-      return !HasAllObjects(zdoLists, objects, zdo.m_uid, f);
-    else
-      return !HasLimitObjects(zdoLists, l, objects, zdo.m_uid, f);
-  }
+    => objects.Length == 0 || !HasNearby(limit, objects, zdo, f);
 
   public static Dictionary<int, Dictionary<string, int>> GetCounts(Object[] objects, ZDO zdo, Functions f, out Dictionary<string, int> totals)
   {
@@ -170,6 +154,27 @@ public class ObjectsFiltering
     foreach (var o in objects)
       if (!HasObject(zdoLists, o, self, f)) return false;
     return true;
+  }
+  private static bool HasObject(Object o, ZDOID? self, Functions f)
+  {
+    var bounds = GetSectorBounds(o);
+    if (bounds.Min.x != bounds.Max.x || bounds.Min.y != bounds.Max.y)
+    {
+      List<List<ZDO>> zdoLists = [];
+      AddSectors(bounds, zdoLists);
+      return HasObject(zdoLists, o, self, f);
+    }
+    var zm = ZDOMan.instance;
+    var sector = ZoneSystem.SectorToIndex(bounds.Min.x, bounds.Min.y);
+    var list = zm.m_objectsBySector[sector.Sector];
+    zm.m_portalObjects.TryGetValue(sector, out var portals);
+    if (list != null)
+      foreach (var z in list)
+        if (o.IsValid(z, f, self)) return true;
+    if (portals != null)
+      foreach (var z in portals)
+        if (o.IsValid(z, f, self)) return true;
+    return false;
   }
   private static bool HasObject(List<List<ZDO>> zdoLists, Object o, ZDOID? self, Functions f)
   {
