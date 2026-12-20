@@ -89,6 +89,7 @@ public class EWP : BaseUnityPlugin
   {
     FileLoading.StopWatching();
     BlueprintWatcher.Stop();
+    DataStorage.FlushSavedData();
     ConfigManager.Flush(true);
     RuleLog.Close();
   }
@@ -109,5 +110,6 @@ public class CleanupOnShutdown
     DelayedTerrain.Clear();
     TerrainSnapshot.Clear();
     DelayedOwner.Clear();
+    DataStorage.FlushSavedData();
   }
 }

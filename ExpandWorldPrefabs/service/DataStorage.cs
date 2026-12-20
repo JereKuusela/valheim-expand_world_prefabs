@@ -31,11 +31,15 @@ public class DataStorage
   private static readonly Stopwatch LastSaveStopwatch = Stopwatch.StartNew();
   private static string SavedDataFile => Path.Combine(FileLoading.BaseDirectory, "ewp_data.yaml");
   private static bool UnsavedChanges = false;
-  public static void SaveSavedData()
+  public static void SaveSavedData() => SaveSavedData(false);
+  internal static void FlushSavedData()
   {
-    if (!UnsavedChanges) return;
-    // Save every 10 seconds at most.
-    if (LastSaveStopwatch.Elapsed.TotalSeconds < 10) return;
+    try { SaveSavedData(true); }
+    catch (Exception e) { Log.Error($"Failed to save data: {e.Message}"); }
+  }
+  private static void SaveSavedData(bool force)
+  {
+    if (!UnsavedChanges || (!force && LastSaveStopwatch.Elapsed.TotalSeconds < 10)) return;
     LastSaveStopwatch.Restart();
     if (!Directory.Exists(FileLoading.BaseDirectory))
       Directory.CreateDirectory(FileLoading.BaseDirectory);
