@@ -67,6 +67,9 @@ public class EWP : BaseUnityPlugin
       var names = ObjectDB.instance.m_items.Select(item => item.GetComponent<ItemDrop>()).Where(item => item).Select(item => $"itemtype_{item.m_itemData.m_shared.m_itemType}").Distinct().OrderBy(name => name, StringComparer.Ordinal).ToArray();
       args.Context.AddString(string.Join("\n", names));
     });
+    if (!UnityEngine.Application.isBatchMode &&
+        UnityEngine.SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+      FileLoading.Preload();
   }
   public void LateUpdate()
   {
@@ -87,6 +90,7 @@ public class EWP : BaseUnityPlugin
   }
   public void OnDestroy()
   {
+    FileLoading.StopPreload();
     FileLoading.StopWatching();
     BlueprintWatcher.Stop();
     ConfigManager.Flush(true);
