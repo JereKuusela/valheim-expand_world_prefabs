@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
-using UnityEngine;
 
 namespace ExpandWorld.Prefab;
 
@@ -17,13 +16,7 @@ public static class DelayedOwner
   internal enum Outcome { Keep, Assign, Release }
 
   private static readonly Dictionary<ZDOID, long> Owners = [];
-  private static readonly Dictionary<int, bool> CreaturePrefabs = [];
-
-  public static void Clear()
-  {
-    Owners.Clear();
-    CreaturePrefabs.Clear();
-  }
+  public static void Clear() => Owners.Clear();
 
   // Nearest client most likely wants to interact with the object.
   // So this should give the smoothest experience.
@@ -34,6 +27,10 @@ public static class DelayedOwner
       .Where(p => p.m_peer != null && p.m_peer.IsReady())
       .OrderBy(p => (float)Utils.DistanceXZ(p.m_peer!.m_refPos, zdo.m_position))
       .FirstOrDefault();
+    var net = ZNet.instance;
+    if (net && net.IsServer() && !net.IsDedicated() &&
+      (peer == null || (float)Utils.DistanceXZ(net.GetReferencePosition(), zdo.m_position) < (float)Utils.DistanceXZ(peer.m_peer!.m_refPos, zdo.m_position)))
+      return ZDOMan.instance.m_sessionID;
     return peer?.m_peer?.m_uid ?? 0;
   }
 
@@ -135,32 +132,6 @@ public static class DelayedOwner
     }
   }
 
-  private static bool IsCreature(int hash)
-  {
-    if (CreaturePrefabs.TryGetValue(hash, out var creature)) return creature;
-    var prefab = ZNetScene.instance.GetPrefab(hash);
-    if (!prefab) return false;
-    creature = prefab.TryGetComponent(out Humanoid humanoid) && humanoid is not Player
-      && prefab.GetComponent<VisEquipment>() && !prefab.GetComponent<ItemDrop>() && !prefab.GetComponent<Ship>();
-    CreaturePrefabs[hash] = creature;
-    return creature;
-  }
-
-  private static bool HasEquipment(ZDO zdo) =>
-    zdo.GetInt(ZDOVars.s_chestItem, out _) || zdo.GetInt(ZDOVars.s_legItem, out _)
-    || zdo.GetInt(ZDOVars.s_helmetItem, out _) || zdo.GetInt(ZDOVars.s_shoulderItem, out _)
-    || zdo.GetInt(ZDOVars.s_leftItem, out _) || zdo.GetInt(ZDOVars.s_rightItem, out _)
-    || zdo.GetInt(ZDOVars.s_utilityItem, out _) || zdo.GetInt(ZDOVars.s_trinketItem, out _);
-
-  // Humanoid.Start only publishes equipment on the owner.
-  internal static void AssignCreature(ZDO zdo, Vector3? center, long uid)
-  {
-    if (zdo.HasOwner() || !zdo.Persistent || !IsCreature(zdo.GetPrefab())) return;
-    if ((center is Vector3 pos && !ZNetScene.InActiveArea(zdo.GetPosition(), pos)) || HasEquipment(zdo)) return;
-    if (SupportAttach.IsAttached(zdo) || ServerOwned.IsMarked(zdo) || RestoreScale.ShouldRestoreScale(zdo)) return;
-    ReleaseSetOwner(zdo, uid);
-  }
-
   internal static void ReleaseSetOwner(ZDO zdo, long uid)
   {
     if (Owners.ContainsKey(zdo.m_uid)) return;
@@ -177,28 +148,6 @@ public static class DelayedOwner
       // Something was sent to this peer, so a ZDO that was not included gets released.
       Resolve(pair.Key, pair.Value, zdo != null && !peer.ShouldSend(zdo), true);
     }
-  }
-}
-
-[HarmonyPatch(typeof(Humanoid), nameof(Humanoid.Start))]
-public class LocalCreatureOwner
-{
-  static void Prefix(ZNetView ___m_nview)
-  {
-    if (!ZNet.instance || !ZNetScene.instance || !ZNet.instance.IsServer() || ZNet.instance.IsDedicated()) return;
-    if (!___m_nview || !___m_nview.IsValid()) return;
-    DelayedOwner.AssignCreature(___m_nview.GetZDO(), null, ZDOMan.GetSessionID());
-  }
-}
-
-[HarmonyPatch(typeof(ZDOMan), nameof(ZDOMan.ServerSortSendZDOS))]
-public class RemoteCreatureOwner
-{
-  static void Prefix(List<ZDO> objects, Vector3 refPos, ZDOMan.ZDOPeer peer)
-  {
-    if (!peer.m_peer.IsReady() || !ZNetScene.instance) return;
-    foreach (var zdo in objects)
-      DelayedOwner.AssignCreature(zdo, refPos, peer.m_peer.m_uid);
   }
 }
 
