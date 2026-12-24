@@ -30,6 +30,9 @@ public class PeerManager
     method = AccessTools.Method(typeof(ZNet), nameof(ZNet.ClearPlayerData));
     patch = AccessTools.Method(typeof(PeerManager), nameof(ClearPlayerDataPostfix));
     harmony.Patch(method, postfix: new HarmonyMethod(patch));
+    method = AccessTools.Method(typeof(ZNet), nameof(ZNet.StopAll));
+    patch = AccessTools.Method(typeof(PeerManager), nameof(Clear));
+    harmony.Patch(method, postfix: new HarmonyMethod(patch));
   }
 
   private static void DoUnpatch(Harmony harmony)
@@ -41,6 +44,14 @@ public class PeerManager
     method = AccessTools.Method(typeof(ZNet), nameof(ZNet.ClearPlayerData));
     patch = AccessTools.Method(typeof(PeerManager), nameof(ClearPlayerDataPostfix));
     harmony.Unpatch(method, patch);
+    method = AccessTools.Method(typeof(ZNet), nameof(ZNet.StopAll));
+    patch = AccessTools.Method(typeof(PeerManager), nameof(Clear));
+    harmony.Unpatch(method, patch);
+    Clear();
+  }
+
+  private static void Clear()
+  {
     PeersByOwner.Clear();
     PeerIds.Clear();
     HandledPeers.Clear();
@@ -50,6 +61,7 @@ public class PeerManager
   public static ZNetPeer? GetPeer(long owner)
   {
     if (owner == 0 || !ZNet.instance) return null;
+    if (!IsPatched) return ZNet.instance.GetPeer(owner);
     if (PeersByOwner.TryGetValue(owner, out var peer)) return peer;
     peer = ZNet.instance.GetPeer(owner);
     if (peer != null)
@@ -88,6 +100,7 @@ public class PeerManager
     if (zdo.m_prefab != PlayerHash) return;
     // Chat messages rely on player list, so must update it immediatelly to work reliably.
     ZNet.instance.UpdatePlayerList();
+    if (!IsPatched) return;
     var owner = zdo.GetOwner();
     var peer = GetPeer(owner);
     if (peer == null) return;
@@ -179,19 +192,14 @@ public class PeerManager
     return peer != null ? ZNet.instance.IsAdmin(peer.m_socket.GetHostName()) : false;
   }
 
-  private static string GetPeerPid(ZNetPeer peer)
+  private static string GetPeerPid(ZNetPeer peer) => GetPeerId(peer).m_userID.ToString();
+  private static string GetPeerPlatform(ZNetPeer peer) => GetPeerId(peer).m_platform.ToString();
+  private static PlatformUserID GetPeerId(ZNetPeer peer)
   {
-    if (PeerIds.TryGetValue(peer, out var id))
-      return id.m_userID.ToString();
-    PeerIds[peer] = GetUserId(peer);
-    return PeerIds[peer].m_userID.ToString();
-  }
-  private static string GetPeerPlatform(ZNetPeer peer)
-  {
-    if (PeerIds.TryGetValue(peer, out var id))
-      return id.m_platform.ToString();
-    PeerIds[peer] = GetUserId(peer);
-    return PeerIds[peer].m_platform.ToString();
+    if (!IsPatched) return GetUserId(peer);
+    if (!PeerIds.TryGetValue(peer, out var id))
+      PeerIds[peer] = id = GetUserId(peer);
+    return id;
   }
   private static PlatformUserID GetUserId(ZNetPeer peer)
   {
@@ -206,4 +214,10 @@ public class PeerManager
     PeerIds.Remove(peer);
     HandledPeers.Remove(peer);
   }
+}
+
+[HarmonyPatch(typeof(ZNet), nameof(ZNet.Awake))]
+public class PeerManagerStartPatch
+{
+  static void Postfix(ZNet __instance) => PeerManager.Patch(EWP.Harmony, __instance.IsServer());
 }
