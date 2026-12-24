@@ -166,11 +166,13 @@ public sealed class YamlChangeDetector(Func<YamlChanges, bool> onFlush, Func<dou
   }
 
   // Manual reload: forget everything and report all files as changed. Hashes are acknowledged immediately.
-  public YamlChanges TakeAll()
+  public YamlChanges TakeAll() => TakeAll(null);
+
+  internal YamlChanges TakeAll(Func<string, string, bool>? reuse)
   {
     ClearPending();
     appliedHashes.Clear();
-    var changes = Scan([]);
+    var changes = Scan([], reuse);
     Commit(changes);
     return changes;
   }
@@ -181,19 +183,20 @@ public sealed class YamlChangeDetector(Func<YamlChanges, bool> onFlush, Func<dou
     first = last = nextNotice = 0;
   }
 
-  private List<string> ListFiles()
+  internal List<string> ListFiles(bool createDirectories = true)
   {
     var result = new List<string>();
     foreach (var source in sources)
     {
-      Directory.CreateDirectory(source.Folder);
+      if (createDirectories) Directory.CreateDirectory(source.Folder);
+      else if (!Directory.Exists(source.Folder)) continue;
       result.AddRange(Directory.GetFiles(source.Folder, source.Pattern, SearchOption.AllDirectories).Select(NormalizePath));
     }
     return result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
   }
 
   // A directory listing finds files whose events were missed; only unknown or queued files are read.
-  private YamlChanges Scan(IEnumerable<string> queued)
+  private YamlChanges Scan(IEnumerable<string> queued, Func<string, string, bool>? reuse = null)
   {
     var files = ListFiles();
     var present = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
@@ -211,6 +214,8 @@ public sealed class YamlChangeDetector(Func<YamlChanges, bool> onFlush, Func<dou
       }
       if (!TryRead(path, out var content, out var hash, out var error))
         changes.Failed.Add(new FailedFile(path, error));
+      else if (reuse?.Invoke(path, hash) == true)
+        appliedHashes[path] = hash;
       else if (appliedHashes.TryGetValue(path, out var previous) && previous == hash)
         changes.Unchanged++;
       else
@@ -226,7 +231,7 @@ public sealed class YamlChangeDetector(Func<YamlChanges, bool> onFlush, Func<dou
   }
 
   // The hash covers exactly the text that is returned.
-  private static bool TryRead(string path, out string content, out string hash, out string error)
+  internal static bool TryRead(string path, out string content, out string hash, out string error)
   {
     content = "";
     hash = "";

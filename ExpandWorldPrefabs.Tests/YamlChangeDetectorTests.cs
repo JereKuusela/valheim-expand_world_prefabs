@@ -182,6 +182,24 @@ public class YamlChangeDetectorTests
   }
 
   [Test]
+  public void TakeAllAcknowledgesReusedHash()
+  {
+    var detector = Create();
+    var path = Write("same.yaml", "same");
+    var hash = detector.TakeAll().Changed[0].Hash;
+
+    var all = detector.TakeAll((file, current) => file == path && current == hash);
+    Assert.That(all.Changed, Is.Empty);
+    Assert.That(all.Files, Is.EqualTo(new[] { path }));
+
+    detector.Queue(path, 0);
+    detector.Update(11);
+    Assert.That(served[0].Changed, Is.Empty);
+    Assert.That(served[0].Unchanged, Is.EqualTo(1));
+    Assert.That(detector.TakeAll().Changed, Has.Count.EqualTo(1));
+  }
+
+  [Test]
   public void ReadFailureIsReportedAndNotAcknowledged()
   {
     var detector = Create();

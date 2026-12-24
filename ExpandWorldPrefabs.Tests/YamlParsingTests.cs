@@ -72,6 +72,8 @@ public class YamlParsingTests
     try
     {
       Log.Init(source);
+      Assert.That(Yaml.ParseMixed("fallback-check.yaml", yaml, out _, out _, allowFallback: false), Is.False);
+      Assert.That(listener.Errors, Is.Empty);
       Assert.That(Yaml.ParseMixed("fallback-check.yaml", yaml, out var entries, out var error), Is.True, error);
       Assert.That(entries.DataEntries.Count + entries.ScriptEntries.Count, Is.EqualTo(1));
       Assert.That(listener.Errors.Any(message => message.Contains("fallback-check.yaml")), Is.True,

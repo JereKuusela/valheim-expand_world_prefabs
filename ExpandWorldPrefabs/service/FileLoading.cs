@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using BepInEx;
 using BepInEx.Configuration;
+using PreloadedFiles = System.Collections.Generic.Dictionary<string, (string Hash, Service.Yaml.MixedFileEntries Entries)>;
 
 namespace Service;
 
@@ -21,6 +23,7 @@ public static class FileLoading
 
   private static readonly YamlChangeDetector Changes = CreateDetector();
   private static readonly YamlFileCache Cache = new();
+  private static volatile PreloadedFiles? Prepared;
   private static FileSystemWatcher? ConfigWatcher;
   private static bool OverwriteBackup = true;
 
@@ -107,15 +110,61 @@ public static class FileLoading
     }
   }
 
-  // Startup and ewp_reload deliberately load the current files immediately.
-  public static void ReloadAll()
+  internal static Thread Preload()
   {
+    var cache = Prepared = new PreloadedFiles(StringComparer.OrdinalIgnoreCase);
+    var worker = new Thread(() =>
+    {
+      try
+      {
+        foreach (var path in Changes.ListFiles(createDirectories: false))
+        {
+          if (Prepared != cache) return;
+          if (!YamlChangeDetector.TryRead(path, out var content, out var hash, out _)) continue;
+          if (Prepared != cache) return;
+          if (!Yaml.ParseMixed(path, content, out var entries, out _, allowFallback: false)) continue;
+          lock (cache)
+            if (Prepared == cache) cache[path] = (hash, entries);
+        }
+      }
+      // The normal load reports files the preload could not parse.
+      catch (Exception) { }
+    }) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
+    worker.Start();
+    return worker;
+  }
+
+  internal static PreloadedFiles? StopPreload()
+  {
+    if (Prepared is not { } cache) return null;
+    lock (cache) Prepared = null;
+    return cache;
+  }
+
+  // Startup and ewp_reload deliberately load the current files immediately.
+  public static void ReloadAll() => ReloadAll(false);
+
+  internal static void ReloadAll(bool reusePreload)
+  {
+    var prepared = StopPreload();
     if (ExpandWorld.Prefab.Helper.IsClient()) return;
     EnsurePrefabFile();
+    Rebuild(LoadFiles(reusePreload ? prepared : null).Files, true);
+  }
+
+  internal static YamlChanges LoadFiles(PreloadedFiles? prepared)
+  {
     Cache.Clear();
-    var changes = Changes.TakeAll();
+    var changes = prepared == null ? Changes.TakeAll() : Changes.TakeAll(Reuse);
     StoreChanges(changes, false);
-    Rebuild(changes.Files, true);
+    return changes;
+
+    bool Reuse(string path, string hash)
+    {
+      if (!prepared.TryGetValue(path, out var cached) || cached.Hash != hash) return false;
+      Cache.Store(path, cached.Entries);
+      return true;
+    }
   }
 
   // Pending events stay queued until a world is loaded; ReloadAll supersedes them.

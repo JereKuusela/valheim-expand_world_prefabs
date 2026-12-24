@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using BepInEx.Logging;
 using NUnit.Framework;
@@ -40,6 +42,59 @@ public class FileLoadingTests
   }
 
   private static ChangedFile Changed(string path, string content) => new(path, content, "hash");
+
+  [Test]
+  public void FirstLoadReusesOnlyUnchangedPreloadedEntries()
+  {
+    var directory = Path.Combine(FileLoading.BaseDirectory, Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(directory);
+    const string before = "- prefab: Player\n  type: create\n";
+    const string after = "- prefab: Player\n  type: change\n";
+    string Write(string name, string content = before)
+    {
+      var path = Path.Combine(directory, $"expand_prefabs_{name}.yaml");
+      File.WriteAllText(path, content);
+      return path;
+    }
+    var same = Write("same");
+    var edited = Write("edited");
+    var deleted = Write("deleted");
+    var broken = Write("broken");
+    try
+    {
+      Assert.That(FileLoading.Preload().Join(TimeSpan.FromSeconds(10)), Is.True);
+      Assert.That(cache.Contains(same), Is.False);
+
+      var timestamp = File.GetLastWriteTimeUtc(edited);
+      File.WriteAllText(edited, after);
+      File.SetLastWriteTimeUtc(edited, timestamp);
+      File.Delete(deleted);
+      File.WriteAllText(broken, "- prefab: Player\n  type: [broken");
+      var added = Write("added", after);
+
+      var snapshot = FileLoading.StopPreload()!;
+      Assert.That(snapshot.Keys, Is.SupersetOf(new[] { same, edited, deleted, broken }));
+      Assert.That(FileLoading.StopPreload(), Is.Null);
+      var changes = FileLoading.LoadFiles(snapshot);
+      var entries = (Dictionary<string, Yaml.MixedFileEntries>)typeof(YamlFileCache)
+        .GetField("files", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cache)!;
+      Assert.That(changes.Changed.Select(file => file.Path).Where(path => Path.GetDirectoryName(path) == directory),
+        Is.EquivalentTo(new[] { edited, broken, added }));
+      Assert.That(entries[same], Is.SameAs(snapshot[same].Entries));
+      Assert.That(entries[edited].ScriptEntries[0].type, Is.EqualTo("change"));
+      Assert.That(entries[added].ScriptEntries[0].type, Is.EqualTo("change"));
+      Assert.That(entries.ContainsKey(deleted), Is.False);
+      Assert.That(entries.ContainsKey(broken), Is.False);
+
+      FileLoading.LoadFiles(null);
+      Assert.That(entries[same], Is.Not.SameAs(snapshot[same].Entries));
+    }
+    finally
+    {
+      FileLoading.StopPreload();
+      Directory.Delete(directory, true);
+    }
+  }
 
   [Test]
   public void ChangedPrefabFileReportsPrefabsTouched()
