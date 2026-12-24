@@ -180,7 +180,15 @@ public class ObjectsFiltering
   }
   private static bool HasAllObjects(Dictionary<ZDOID, ZDO>.ValueCollection zdos, Object[] objects, ZDOID? self, Functions f)
   {
-    return objects.All(o => zdos.Any(z => o.IsValid(z, f, self)));
+    foreach (var o in objects)
+      if (!HasObject(zdos, o, self, f)) return false;
+    return true;
+  }
+  private static bool HasObject(Dictionary<ZDOID, ZDO>.ValueCollection zdos, Object o, ZDOID? self, Functions f)
+  {
+    foreach (var z in zdos)
+      if (o.IsValid(z, f, self)) return true;
+    return false;
   }
   private static Object? FirstMatching(Object[] objects, ZDO z, Functions f, ZDOID? self)
   {
