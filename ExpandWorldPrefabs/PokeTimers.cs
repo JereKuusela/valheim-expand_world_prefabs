@@ -38,7 +38,6 @@ public static class PokeTimers
   private static void Insert(Entry entry)
   {
     Pending.Add(entry.Due, entry);
-    Dirty.Add(entry.Id);
     if (!ByTarget.TryGetValue(entry.Id, out var entries))
       ByTarget[entry.Id] = entries = [];
     entries.Add(entry);
@@ -58,6 +57,7 @@ public static class PokeTimers
         var target = ZDOMan.instance.GetZDO(targets[i]);
         if (target == null) continue;
         Insert(new Entry(target.m_uid, ZNet.instance.m_netTime + delay, args));
+        Dirty.Add(target.m_uid);
       }
       catch (ArgumentOutOfRangeException)
       {
