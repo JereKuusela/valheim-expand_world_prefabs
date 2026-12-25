@@ -145,6 +145,40 @@ public static class DelayedOwner
       Resolve(pair.Key, pair.Value, zdo != null && !peer.ShouldSend(zdo), true);
     }
   }
+
+  private static bool IsStartPatched;
+  private static readonly int[] EquipmentKeys =
+  [
+    ZDOVars.s_chestItem, ZDOVars.s_legItem, ZDOVars.s_helmetItem, ZDOVars.s_shoulderItem,
+    ZDOVars.s_leftItem, ZDOVars.s_rightItem, ZDOVars.s_utilityItem, ZDOVars.s_trinketItem
+  ];
+
+  public static void PatchStart(Harmony harmony, bool shouldPatch)
+  {
+    if (shouldPatch == IsStartPatched) return;
+    var original = AccessTools.Method(typeof(Humanoid), nameof(Humanoid.Start));
+    var patch = AccessTools.Method(typeof(DelayedOwner), nameof(HumanoidStart));
+    if (shouldPatch)
+      harmony.Patch(original, prefix: new HarmonyMethod(patch));
+    else
+      harmony.Unpatch(original, patch);
+    IsStartPatched = shouldPatch;
+  }
+
+  private static void HumanoidStart(Humanoid __instance, ZNetView ___m_nview, VisEquipment ___m_visEquipment)
+  {
+    if (!___m_nview || !___m_nview.IsValid() || !___m_visEquipment || __instance.IsPlayer()) return;
+    ClaimAtStart(___m_nview.GetZDO(), ZDOMan.GetSessionID());
+  }
+
+  internal static void ClaimAtStart(ZDO zdo, long owner)
+  {
+    if (zdo.HasOwner() || !zdo.Persistent || PersistPlayers.IsPlayer(zdo) || Owners.ContainsKey(zdo.m_uid)) return;
+    if (SupportAttach.IsAttached(zdo) || ServerOwned.IsMarked(zdo) || RestoreScale.ShouldRestoreScale(zdo)) return;
+    foreach (var key in EquipmentKeys)
+      if (zdo.GetInt(key, out _)) return;
+    zdo.SetOwner(owner);
+  }
 }
 
 [HarmonyPatch(typeof(ZDOMan), nameof(ZDOMan.SendZDOs))]
@@ -167,4 +201,16 @@ public class DelayedOwnerReleasePatch
       .Repeat(m => m.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Call, replacement)))
       .InstructionEnumeration();
   }
+}
+
+[HarmonyPatch(typeof(ZNet), nameof(ZNet.Awake))]
+public class DelayedOwnerStartPatch
+{
+  static void Postfix(ZNet __instance) => DelayedOwner.PatchStart(EWP.Harmony, __instance.IsServer() && !__instance.IsDedicated());
+}
+
+[HarmonyPatch(typeof(ZNet), nameof(ZNet.StopAll))]
+public class DelayedOwnerStopPatch
+{
+  static void Postfix() => DelayedOwner.PatchStart(EWP.Harmony, false);
 }
