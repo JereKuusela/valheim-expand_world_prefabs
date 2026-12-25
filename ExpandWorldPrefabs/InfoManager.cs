@@ -131,7 +131,6 @@ public class InfoManager
     var shouldTrackChanges = canPatch && ChangeDatas.Exists;
     var shouldTrackTime = canPatch && TimeDatas.Exists;
     var shouldTrackRealTime = canPatch && RealTimeDatas.Exists;
-    var shouldHandlePeerState = canPatch && (RequiresState(requiredStates, "join") || RequiresState(requiredStates, "respawn") || RequiresState(requiredStates, "leave"));
     var shouldHandleSwapConnections = canPatch && RequiresConnectionSwapTracking();
 
     HandleCreated.Patch(EWP.Harmony, shouldHandleCreated);
@@ -172,7 +171,6 @@ public class InfoManager
     else
       HandleTime.PatchRealTime(EWP.Harmony, false, false, false, false, false);
 
-    PeerManager.Patch(EWP.Harmony, shouldHandlePeerState);
     PrefabConnector.Patch(EWP.Harmony, shouldHandleSwapConnections);
 
     ConfigManager.SetTriggerEnabled(canPatch && ConfigDatas.Exists);
