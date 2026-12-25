@@ -172,6 +172,7 @@ public static class DelayedOwner
     IsStartPatched = shouldPatch;
   }
 
+  // Only helps single player mode, as this is client side code and that also needs server side information.
   private static void HumanoidStart(Humanoid __instance, ZNetView ___m_nview, VisEquipment ___m_visEquipment)
   {
     if (!___m_nview || !___m_nview.IsValid() || !___m_visEquipment || __instance.IsPlayer()) return;
@@ -208,16 +209,4 @@ public class DelayedOwnerReleasePatch
       .Repeat(m => m.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Call, replacement)))
       .InstructionEnumeration();
   }
-}
-
-[HarmonyPatch(typeof(ZNet), nameof(ZNet.Awake))]
-public class DelayedOwnerStartPatch
-{
-  static void Postfix(ZNet __instance) => DelayedOwner.PatchStart(EWP.Harmony, __instance.IsServer() && !__instance.IsDedicated());
-}
-
-[HarmonyPatch(typeof(ZNet), nameof(ZNet.StopAll))]
-public class DelayedOwnerStopPatch
-{
-  static void Postfix() => DelayedOwner.PatchStart(EWP.Harmony, false);
 }

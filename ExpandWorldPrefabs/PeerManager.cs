@@ -215,9 +215,3 @@ public class PeerManager
     HandledPeers.Remove(peer);
   }
 }
-
-[HarmonyPatch(typeof(ZNet), nameof(ZNet.Awake))]
-public class PeerManagerStartPatch
-{
-  static void Postfix(ZNet __instance) => PeerManager.Patch(EWP.Harmony, __instance.IsServer());
-}

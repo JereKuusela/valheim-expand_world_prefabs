@@ -1,3 +1,8 @@
+- v1.72
+  - Adds background initialization while in the main menu. Thanks JPValheim!
+  - Fixes custom data not being saved on shutdown (possibly losing last few seconds of changes). Thanks JPValheim!
+  - Small optimizations and fixes. Thanks JPValheim!
+
 - v1.71
   - Breaking change: main `data` no longer appies to `spawn`. Use `spawn.data` instead.
   - Adds support for negative argument indices in functions. Thanks JPValheim!
@@ -34,10 +39,3 @@
   - Adds `blueprintVerticalDelay`, `blueprintHorizontalDelay`, `blueprintSectorDelay` and `blueprintDelayStep` fields to `spawn` for gradually spawning blueprint objects.
   - Fixes location matching not working for EWD cloned locations. Thanks Maxime!
   - Optimizes performance of queue for delayed operations.
-
-- v1.66
-  - Changes server side data feature to be always enabled (simplifies code).
-  - Improves performance of file change detection. Thanks Maxime!
-  - Fixes server owned feature not working correctly. Thanks Maxime!
-  - Fixes server side data not being saved correctly. Thanks Maxime!
-  - Fixes delayed ownership being non-deterministic (possibly fixes rare edge cases).

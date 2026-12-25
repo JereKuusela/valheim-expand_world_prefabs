@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Data;
+using HarmonyLib;
 using Service;
 using UnityEngine;
 
@@ -118,6 +119,8 @@ public class InfoManager
     ServerSideData.Patch(EWP.Harmony, shouldServerSideData);
     ServerOwned.Patch(EWP.Harmony, shouldServerOwned);
     HandleRpcFailure.Patch(EWP.Harmony, RpcInfo.HasAny);
+    PeerManager.Patch(EWP.Harmony, canPatch);
+    DelayedOwner.PatchStart(EWP.Harmony, canPatch && !ZNet.instance.IsDedicated());
 
     var requiredStates = GetRequiredStates();
     var requiredClientStates = GetRequiredClientStates();
@@ -313,6 +316,18 @@ public class InfoManager
   {
     Log.Error($"Unknown entry type {type}");
     return new();
+  }
+}
+
+// Clients never load rules, so patches left from hosting are removed here.
+[HarmonyPatch(typeof(ZNet), nameof(ZNet.Awake))]
+public class ClientUnpatch
+{
+  static void Postfix(ZNet __instance)
+  {
+    if (__instance.IsServer()) return;
+    InfoManager.Clear();
+    InfoManager.Patch();
   }
 }
 
