@@ -23,11 +23,18 @@ public static class DelayedOwner
   public static long FindNearestOwner(ZDO zdo)
   {
     if (ZDOMan.instance == null) return 0;
-    var peer = ZDOMan.instance.m_peers
-      .Where(p => p.m_peer != null && p.m_peer.IsReady())
-      .OrderBy(p => (float)Utils.DistanceXZ(p.m_peer!.m_refPos, zdo.m_position))
-      .FirstOrDefault();
-    return peer?.m_peer?.m_uid ?? 0;
+    long owner = 0;
+    float bestDistance = 0;
+    foreach (var entry in ZDOMan.instance.m_peers)
+    {
+      var peer = entry.m_peer;
+      if (peer == null || !peer.IsReady()) continue;
+      var distance = Utils.DistanceXZ(peer.m_refPos, zdo.m_position);
+      if (owner != 0 && distance.CompareTo(bestDistance) >= 0) continue;
+      owner = peer.m_uid;
+      bestDistance = distance;
+    }
+    return owner;
   }
 
   public static void Check(ZDO zdo, long owner)
