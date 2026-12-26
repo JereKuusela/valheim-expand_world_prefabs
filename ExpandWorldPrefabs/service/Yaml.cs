@@ -165,7 +165,7 @@ public class Yaml
   }
   public static string SerializeData(Dictionary<string, string> data)
   {
-    var serializer = new SerializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).Build();
+    var serializer = new SerializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).DisableAliases().Build();
     return serializer.Serialize(data);
   }
 }
